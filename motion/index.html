@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" data-deck="motion">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newton hits back</title>
+<meta name="claude:search" content="An interactive 3D slide deck on Newton’s laws of motion. You smash a dull bullet-point slide with a wrecking ball, slide a curling stone, whip a tablecloth from under the dishes, race rocket sleds, land a rocket, swing a Newton’s cradle, crash cars and fire a cannonball into orbit, with a challenge on every slide. The background turns from asphalt grey to cobalt blue as things speed up. Also: physics lecture, inertia, F = ma, action and reaction, three.js presentation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<main id="track" tabindex="-1">
+
+<section id="rest" class="aim" aria-label="Slide 1">
+  <div class="txt">
+    <h1>Newton hits back</h1>
+    <p>This slide has been standing here, perfectly still, since 1687. It will stay that way until something pushes it.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Wrecking ball mass</span><output id="r-m-o">500 kg</output>
+      <input id="r-m" type="range" min="50" max="2000" step="10" value="500"></label>
+    <p class="say" id="r-say" aria-live="polite">At rest. All the forces on it cancel out.</p>
+    <div class="row"><button id="r-reset">Print a fresh copy</button></div>
+  </div>
+</section>
+
+<section id="coast" class="wide" aria-label="Slide 2">
+  <div class="txt">
+    <h2>Moving needs no push</h2>
+    <p><b>First law.</b> A moving thing keeps its speed and direction unless a force acts on it. Things stop on Earth because friction pushes back. Drag the stone, let go, and change the friction to see how much it matters.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <canvas class="plot" id="c-plot" role="img" aria-label="Speed of the stone against time"></canvas>
+    <label class="range"><span>Friction coefficient</span><output id="c-mu-o">0.10</output>
+      <input id="c-mu" type="range" min="0" max="0.3" step="0.005" value="0.1"></label>
+    <div class="figs"><p><b id="c-v">0.0 m/s</b>speed</p><p><b id="c-d">0 m</b>distance</p></div>
+  </div>
+</section>
+
+<section id="cloth" aria-label="Slide 3">
+  <div class="txt">
+    <h2>Pull fast and dinner stays put</h2>
+    <p>Inertia is a thing’s reluctance to change its motion. The cloth can only drag the dishes while it is under them, so a quick pull barely gives friction time to act.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Pull speed</span><output id="t-v-o">1.0 m/s</output>
+      <input id="t-v" type="range" min="0.2" max="8" step="0.1" value="1"></label>
+    <div class="row"><button id="t-go">Pull the cloth</button><button id="t-reset">Lay the table again</button></div>
+    <div class="figs"><p><b id="t-t">0.00 s</b>time cloth was under the plate</p><p><b id="t-d">0 cm</b>plate moved</p></div>
+    <p class="say" id="t-say" aria-live="polite">Everything at rest.</p>
+  </div>
+</section>
+
+<section id="sled" class="wide" aria-label="Slide 4">
+  <div class="txt">
+    <h2>Twice the mass, half the kick</h2>
+    <p><b>Second law.</b> Acceleration is force divided by mass, <i>a</i> = <i>F</i>/<i>m</i>. Both sleds carry the same rocket. Only yours changes when you move the sliders.</p>
+  </div>
+  <div class="slot"><span class="tag" id="s-you">You</span><span class="tag" id="s-rival">Rival: 20 kN, 2,000 kg</span></div>
+  <div class="ctl">
+    <label class="range"><span>Your thrust</span><output id="s-f-o">20 kN</output>
+      <input id="s-f" type="range" min="5" max="60" step="1" value="20"></label>
+    <label class="range"><span>Your mass</span><output id="s-m-o">1,000 kg</output>
+      <input id="s-m" type="range" min="250" max="4000" step="50" value="1000"></label>
+    <div class="row"><button id="s-go">Fire both rockets</button><button id="s-reset">Back to the start</button></div>
+    <div class="figs"><p><b id="s-a">20.0 m/s²</b>your acceleration</p><p><b id="s-t">–</b>your time for 100 m</p><p><b id="s-r">–</b>rival’s time</p></div>
+  </div>
+</section>
+
+<section id="lift" aria-label="Slide 5">
+  <div class="txt">
+    <h2>Your weight changes in a lift</h2>
+    <p>The scale reads how hard the floor pushes on you, not how much of you there is. Drag the handle above the lift to drive. Let go and the lift keeps its speed until you brake.</p>
+  </div>
+  <div class="slot"><span class="tag" id="i-t1"></span><span class="tag" id="i-t2"></span><span class="tag" id="i-t3"></span></div>
+  <div class="ctl">
+    <label class="range"><span>Pull on the cable</span><output id="i-f-o"></output>
+      <input id="i-f" type="range" min="50" max="150" step="1" value="100"></label>
+    <canvas class="plot" id="i-plot" role="img" aria-label="Scale reading against time"></canvas>
+    <div class="figs"><p><b id="i-n">–</b>scale</p><p><b id="i-a">–</b>acceleration</p><p><b id="i-h">–</b>to floor</p><p><b id="i-time">–</b>trip time</p></div>
+    <div class="row"><button id="i-stop">Hold to brake</button><button id="i-cut">Cut cable</button><button id="i-reset">Reset</button></div>
+    <p class="say" id="i-say" aria-live="polite">At rest. The floor pushes up exactly as hard as gravity pulls down.</p>
+  </div>
+</section>
+
+<section id="bend" aria-label="Slide 6">
+  <div class="txt">
+    <h2>Turning needs a push too</h2>
+    <p>Left alone, a car goes straight on. To follow a curve something must push it sideways, towards the centre: the grip of the tyres, or the slope of the road. Grip used up by accelerating is left out here.</p>
+  </div>
+  <div class="slot"><span class="tag" id="b-t1"></span><span class="tag" id="b-t2"></span><span class="tag" id="b-t3"></span><span class="tag" id="b-t4"></span></div>
+  <div class="ctl">
+    <label class="range"><span>Banking of the curve</span><output id="b-b-o"></output>
+      <input id="b-b" type="range" min="0" max="40" step="1" value="0"></label>
+    <label class="range"><span>Tyre grip</span><output id="b-g-o"></output>
+      <input id="b-g" type="range" min="0.05" max="1.2" step="0.05" value="0.7"></label>
+    <canvas class="plot" id="b-plot" style="height:54px" role="img" aria-label="Your speed, and the range of speeds that hold the road"></canvas>
+    <div class="figs" style="column-gap:18px"><p><b id="b-v">–</b>speed</p><p><b id="b-need">–</b>needed</p><p><b id="b-have">–</b>available</p><p><b id="b-lap">–</b>lap</p></div>
+    <div class="row"><button id="b-go">Hold to accelerate</button><button id="b-reset">Back to the start</button></div>
+    <p class="say" id="b-say" aria-live="polite">Parked on the grid.</p>
+  </div>
+</section>
+
+<section id="rocket" aria-label="Slide 7">
+  <div class="txt">
+    <h2>To go up, throw something down</h2>
+    <p><b>Third law.</b> Every push is a pair. The rocket shoves hot gas down and the gas shoves the rocket up, equally hard. It works in empty space, because the rocket pushes on its own exhaust.</p>
+  </div>
+  <div class="slot"><span class="tag" id="l-up">Gas pushes rocket</span><span class="tag" id="l-down">Rocket pushes gas</span></div>
+  <div class="ctl">
+    <div class="row"><button id="l-fire">Hold to fire the engine</button><button id="l-reset">New flight</button></div>
+    <div class="figs"><p><b id="l-h">60 m</b>height</p><p><b id="l-v">0.0 m/s</b>vertical speed</p><p><b id="l-fuel">100%</b>fuel</p></div>
+    <p class="say" id="l-say" aria-live="polite">Falling. Gravity is the only force.</p>
+  </div>
+</section>
+
+<section id="space" aria-label="Slide 8">
+  <div class="txt">
+    <h2>Throw a spanner, fly home</h2>
+    <p>You are drifting beside your ship with no rope and no rocket. Throw something one way and you move the other way. The heavier the tool and the faster the throw, the faster you go. The clock speeds up while you drift.</p>
+  </div>
+  <div class="slot"><span class="tag" id="y-t1"></span></div>
+  <div class="ctl">
+    <label class="range"><span>Throwing speed</span><output id="y-v-o"></output>
+      <input id="y-v" type="range" min="1" max="15" step="0.5" value="6"></label>
+    <div class="figs"><p><b id="y-me">–</b>your speed</p><p><b id="y-tool">–</b>tool speed</p><p><b id="y-d">–</b>distance to the hatch</p></div>
+    <div class="row"><b>Throw the</b><button id="y-1">spanner, 2 kg</button><button id="y-2">drill, 5 kg</button><button id="y-3">tank, 15 kg</button><button id="y-reset">Start again</button></div>
+    <p class="say" id="y-say" aria-live="polite">Drifting. Nothing pushes on you, so nothing changes.</p>
+  </div>
+</section>
+
+<section id="cradle" aria-label="Slide 9">
+  <div class="txt">
+    <h2>What goes in must come out</h2>
+    <p>Drag some balls to one side and let go. At each click the balls push each other equally and oppositely, so momentum is handed along the row without loss.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <canvas class="plot" id="n-plot" role="img" aria-label="Momentum of the moving balls against time"></canvas>
+    <div class="row"><button id="n-1">Drop 1</button><button id="n-2">Drop 2</button><button id="n-3">Drop 3</button><button id="n-stop">Still them</button></div>
+    <p class="say" id="n-say" aria-live="polite">Five steel balls, all at rest.</p>
+  </div>
+</section>
+
+<section id="crash" class="wide" aria-label="Slide 10">
+  <div class="txt">
+    <h2>A crash only swaps momentum</h2>
+    <p>Momentum is mass times velocity. Whatever happens in the middle, one car’s gain is the other’s loss, and the total stays exactly where it was.</p>
+  </div>
+  <div class="slot"><span class="tag" id="k-ta">15 m/s</span><span class="tag" id="k-tc">10 m/s</span></div>
+  <div class="ctl">
+    <label class="range"><span>Blue car mass</span><output id="k-ma-o">1,000 kg</output>
+      <input id="k-ma" type="range" min="500" max="4000" step="100" value="1000"></label>
+    <label class="range"><span>White car mass</span><output id="k-mb-o">2,000 kg</output>
+      <input id="k-mb" type="range" min="500" max="4000" step="100" value="2000"></label>
+    <label class="range"><span>Bounciness</span><output id="k-e-o">20%</output>
+      <input id="k-e" type="range" min="0" max="100" step="5" value="20"></label>
+    <div class="row"><button id="k-go">Crash them</button><button id="k-reset">Reset</button></div>
+    <div class="bars">
+      <div><span>Blue car</span><div class="bar"><i id="k-ab"></i></div><b id="k-a">0</b></div>
+      <div><span>White car</span><div class="bar"><i id="k-bb"></i></div><b id="k-b">0</b></div>
+      <div><span>Total momentum</span><div class="bar"><i id="k-tb"></i></div><b id="k-t">0</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="orbit" aria-label="Slide 11">
+  <div class="txt">
+    <h2>Fall forever and you are in orbit</h2>
+    <p>Newton imagined a cannon on an impossibly tall mountain. Fire faster and the ball lands farther away. Fire fast enough and the ground curves away as quickly as the ball falls.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Launch speed</span><output id="o-v-o">5.0 km/s</output>
+      <input id="o-v" type="range" min="1" max="12" step="0.1" value="5"></label>
+    <div class="row"><button id="o-fire">Fire the cannon</button><button id="o-clear">Clear the sky</button></div>
+    <div class="figs"><p><b id="o-now">–</b>speed now</p><p><b id="o-alt">–</b>height above ground</p></div>
+    <p class="say" id="o-say" aria-live="polite">Loaded. There is no air in this experiment.</p>
+  </div>
+</section>
+
+<section id="all" class="aim" aria-label="Slide 12">
+  <div class="txt">
+    <h2>One shot, all three laws</h2>
+    <p>The slide waits until it is hit. The harder the push and the lighter the piece, the faster it flies. Watch the two totals as each ball goes through. Tap anywhere to fire.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Ball mass</span><output id="a-m-o">20 kg</output>
+      <input id="a-m" type="range" min="2" max="200" step="1" value="20"></label>
+    <div class="figs"><p><b id="a-lost">0</b>momentum lost by the balls, kg·m/s</p><p><b id="a-got">0</b>momentum gained by the pieces, kg·m/s</p></div>
+    <p class="say" id="a-say" aria-live="polite">Loaded.</p>
+    <div class="row"><button id="a-reset">Put it back</button></div>
+  </div>
+</section>
+
+<section id="mission" aria-label="Slide 13">
+  <div class="txt">
+    <h2>Boss level: there and back</h2>
+    <p>Fly to orbit and home again. Hold the rocket or space bar to burn; drag or use the arrow keys to tilt. This planet is 1,000 times smaller than Earth, so a flight takes two minutes.</p>
+  </div>
+  <div class="slot"><span class="tag" id="m-t1"></span><span class="tag" id="m-t2"></span></div>
+  <div class="ctl">
+    <label class="range"><span>Tilt from vertical</span><output id="m-a-o"></output>
+      <input id="m-a" type="range" min="-90" max="90" step="1" value="0"></label>
+    <div class="figs"><p><b id="m-h">–</b>height</p><p><b id="m-v">–</b>speed</p><p><b id="m-fuel">–</b>fuel</p></div>
+    <canvas class="plot" id="m-plot" role="img" aria-label="Map of the path around the planet"></canvas>
+    <div class="row"><button id="m-fire">Hold to burn</button><button id="m-turn">Point backwards</button><button id="m-chute">Open the parachute</button><button id="m-reset">New mission</button></div>
+    <p class="say" id="m-say" aria-live="polite">On the pad. Hold to burn.</p>
+  </div>
+</section>
+
+</main>
+
+<p id="fail" hidden>The 3D scenes could not start in this browser. The text and figures still work.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/places.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/game.js"></script>
+<script src="js/props.js"></script>
+<script src="js/wall.js"></script>
+<script src="js/coast.js"></script>
+<script src="js/cloth.js"></script>
+<script src="js/sled.js"></script>
+<script src="js/rocket.js"></script>
+<script src="js/cradle.js"></script>
+<script src="js/crash.js"></script>
+<script src="js/orbit.js"></script>
+<script src="js/lift.js"></script>
+<script src="js/bend.js"></script>
+<script src="js/space.js"></script>
+<script src="js/mission.js"></script>
+<script>Deck.start()</script>
+</body>
+</html>

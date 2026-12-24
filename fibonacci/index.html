@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Can a plant count?</title>
+<meta name="claude:search" content="A hands-on 3D lesson on the Fibonacci series, told as one story in a garden. Plant a seed, tap the shoots that are ready to sprout, predict the next count, find the rule, fit square beds together, watch the ratio settle on 1.618, then turn a dial to pack a sunflower and count its 34 and 55 spirals.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c2f14;--soft:#46603a;--paper:#f7f6e4;--sun:#ffc21f;--leaf:#2f6b1f;--no:#b3261e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9ebe6;color:var(--ink);font:500 18px/1.3 "Bricolage Grotesque",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#world{position:fixed;inset:0;outline:none;touch-action:none}#world canvas{display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+#world:focus-visible{outline-offset:-4px}
+#say{position:fixed;z-index:3;inset:auto 0 0;padding:16px max(4vw,16px) max(14px,env(safe-area-inset-bottom));text-align:center;background:var(--paper)}
+#say h1{margin:0;font-size:clamp(25px,3.5vw,46px);line-height:1.08;font-weight:800;text-wrap:balance}
+#say p{margin:.3em auto 0;max-width:46em;font-size:clamp(17px,1.7vw,23px);line-height:1.3;color:var(--soft);text-wrap:balance}
+#say.new h1,#say.new p{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}#say.new p{animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#go,#ctl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;margin-top:10px}
+#ctl:empty{display:none}#go{min-height:46px}
+#go button,#ctl button{min-height:46px;padding:4px 20px;border-radius:8px;font-weight:700}
+#go button:hover,#ctl button:hover{background:#e4e6c6}
+#go .on,#go .on:hover{background:var(--sun)}
+#ctl button{border:2px solid var(--ink);font-size:20px;min-width:62px}
+#ctl button[aria-pressed=true]{background:var(--sun)}
+#ctl .did::after{content:" ✓"}
+#ctl label{display:grid;grid-template-columns:1fr auto;gap:0 14px;align-items:center;width:min(640px,100%);text-align:left;font-weight:700}
+#ctl output{font-variant-numeric:tabular-nums}
+#ctl input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--leaf)}
+#board{position:fixed;z-index:3;left:50%;top:max(8vh,62px);transform:translateX(-50%);width:94vw;text-align:center;font-size:clamp(20px,2.7vw,38px);font-weight:700;line-height:1.2;pointer-events:none;font-variant-numeric:tabular-nums}
+#board b{font-weight:800;background:var(--sun);border-radius:.2em;padding:0 .25em}
+#board .run{display:inline-flex;gap:.7em;justify-content:center;flex-wrap:wrap}
+#board .r{display:inline-flex;gap:.55em;font-size:.82em}#board .r span{transition:transform .4s}
+#topic{position:fixed;z-index:4;left:max(2vw,16px);top:max(1.6vh,10px);font-weight:700}
+#dots{display:flex;margin-left:-4px}#dots button{width:30px;height:30px;padding:0 4px;display:grid;align-items:center}#dots button::before{content:"";height:5px;border-radius:3px;background:#1c2f1440}#dots .did::before{background:#2f6b1f99}#dots .now::before{background:var(--leaf)}
+#marks{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.m{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:clamp(17px,2vw,28px);line-height:1.05;text-align:center}
+.m.n{background:var(--paper);border-radius:.25em;padding:.08em .35em}.m small{font-size:.68em;font-weight:700;display:block}
+#ring{position:fixed;z-index:3;left:0;top:0;opacity:0;pointer-events:none}#ring.on{opacity:1}
+#ring::before{content:"";position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;border:5px solid var(--ink);animation:beat 1.3s ease-in-out infinite}@keyframes beat{50%{transform:scale(.74)}}
+#oops{position:fixed;z-index:6;left:50%;bottom:240px;transform:translate(-50%,0);padding:.15em .6em;border-radius:.2em;color:#fff;background:var(--no);font-size:clamp(26px,4.4vw,60px);font-weight:800;line-height:1.1;text-align:center;opacity:0;pointer-events:none}
+#oops.on{opacity:1;animation:stamp .3s cubic-bezier(.2,1.4,.4,1)}@keyframes stamp{from{opacity:0;transform:translate(-50%,0) scale(1.6)}}
+#cover,#recap{position:fixed;inset:0;z-index:5;display:none}
+.cover #cover{display:grid;align-content:start;padding:max(11vh,40px) max(6vw,22px)}
+#cover h1{font-size:clamp(42px,7vw,104px);line-height:.98;font-weight:800;margin:0;max-width:9em;text-wrap:balance}#cover p{font-size:clamp(19px,1.9vw,27px);max-width:30ch;margin:18px 0 24px}
+.big{background:var(--sun);color:var(--ink);font-weight:800;font-size:22px;min-height:58px;padding:8px 44px;border-radius:10px;justify-self:start}
+.cover #say,.cover #topic,.cover #board,.cover #marks,.recap #say,.recap #board,.recap #marks{visibility:hidden}
+.recap #recap{display:grid;align-content:center;gap:clamp(10px,2.2vh,24px);padding:70px max(8vw,22px) 30px;background:var(--paper);overflow:auto}
+.recap #topic{z-index:6}
+#recap p{margin:0;font-size:clamp(19px,2.2vw,32px);line-height:1.22;font-weight:700;max-width:34em}#recap small{display:block;font-size:17px;color:var(--soft)}
+@media(max-height:480px){#say{padding-top:8px}#say h1{font-size:21px}#say p{font-size:15px;margin-top:2px}#say{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;padding-bottom:6px}#say>div:first-child{width:100%}#say p{max-width:none}#go,#ctl{margin-top:0}#ctl label{width:min(440px,52vw)}#ctl input{height:26px}#board{top:8px;left:64%;width:64vw}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body class="cover">
+<div id="world" tabindex="0" role="application" aria-label="A garden. Tap things in it, or use the arrow keys and Enter."></div>
+<div id="marks" aria-hidden="true"></div><div id="ring" aria-hidden="true"></div>
+<div id="topic">Fibonacci: <span id="pn"></span><div id="dots"></div></div>
+<div id="board" aria-live="polite"></div>
+<div id="oops" role="alert"></div>
+<div id="say"><div aria-live="polite"><h1 id="h"></h1><p id="p"></p></div><div id="ctl"></div><div id="go"></div></div>
+<section id="cover"><h1>Can a plant count?</h1><p id="cp">Digging the garden…</p><button class="big" id="start" hidden>Begin</button></section>
+<section id="recap"></section>
+<script type="module">
+const $=i=>document.getElementById(i),B0=document.body;
+let THREE;
+try{THREE=await import('three')}catch(e){$('cp').textContent='The 3D library could not load. Check your connection and reload the page.';throw e}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,host=$('world'),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+/* ===== the garden: one lawn, morning sun. Plant at x=0, square beds at x=100, flower at x=230 ===== */
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('cp').textContent='This browser cannot show 3D pictures. Try a recent Chrome, Edge, Firefox or Safari.';throw e}
+R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;host.append(R.domElement);
+const SKY='#d9ebe6',scene=new THREE.Scene,cam=new THREE.PerspectiveCamera(28,1,1,900);scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,60,200);
+scene.add(new THREE.HemisphereLight('#f4fbff','#8a9a5c',2));
+const sun=new THREE.DirectionalLight('#fff0cc',2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.75,...o});
+const put=(p,geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;p.add(q);return q};
+{const g=put(scene,new THREE.PlaneGeometry(1400,900),mat('#a7c77c',{roughness:1}),100,0,0);g.rotation.x=-Math.PI/2;g.castShadow=false}
+const soil=mat('#5b3a22',{roughness:1});
+const clear=g=>{for(const c of[...g.children]){c.removeFromParent();c.traverse(m=>{if(m.geometry&&!m.geometry.userData.keep)m.geometry.dispose();m.dispose?.()})}};
+
+/* ===== tweens ===== */
+let tws=[];const E={io:t=>t<.5?4*t*t*t:1-(2-2*t)**3/2,out:t=>1-(1-t)**3,back:t=>1+2.2*(t-1)**3+1.2*(t-1)**2,lin:t=>t};
+const tw=(o,to,ms=500,delay=0,e='io')=>new Promise(done=>{tws=tws.filter(t=>{if(t.o===o&&Object.keys(to).some(k=>k in t.to)){t.done();return false}return true});tws.push({o,to,ms:calm?1:ms,wait:calm?0:delay,e:E[e],t:0,done})});
+const wait=ms=>new Promise(r=>setTimeout(r,calm?Math.min(ms,150):ms));
+
+/* ===== the plant. A new shoot rests one season, then puts out one new shoot every season ===== */
+const UP=1.45,GAP=1.35,LAST=6,shoots=[{id:0,born:1,from:null}];
+{const order=[0];for(let s=2;s<LAST;s++)for(const p of shoots.filter(q=>q.born<s)){const c={id:shoots.length,born:s+1,from:p.id};shoots.push(c);const i=order.indexOf(p.id);p.side=-(p.side||-1);order.splice(p.side>0?i+1:i,0,c.id)}
+ const mid=(order.length-1)/2;order.forEach((id,i)=>shoots[id].x=(i-mid)*GAP);const dx=shoots[0].x;shoots.forEach(q=>q.x-=dx)}
+const alive=s=>shoots.filter(q=>q.born<=s),ready=s=>shoots.filter(q=>q.born<s),count=s=>alive(s).length,PX=(Math.min(...shoots.map(q=>q.x))+Math.max(...shoots.map(q=>q.x)))/2;
+const plant=new THREE.Group;scene.add(plant);
+const stemM=mat('#4d8a35'),leafM=mat('#5fa53f',{side:THREE.DoubleSide}),BUD={rest:mat('#d5ecb0'),ready:mat('#ffbd12'),fresh:mat('#f0672c')};
+put(scene,new THREE.SphereGeometry(1.5,32,12,0,Math.PI*2,0,Math.PI/2),soil).scale.y=.3;
+const seed=put(scene,new THREE.SphereGeometry(.3,20,14),mat('#e3c078'),0,2.1,0);seed.scale.set(.75,1.2,.6);
+let buds=new Map;
+/* one shoot's growth over one season, from the top of season s-1 to season s */
+const path=(q,s)=>{const y0=s===1?.2:.4+(s-1)*UP,y1=.4+s*UP,x0=q.born===s&&q.from!==null?shoots[q.from].x:q.x;return new THREE.CubicBezierCurve3(V(x0,y0,0),V(x0+(q.x-x0)*.75,y0+UP*.3,0),V(q.x,y0+UP*.45,0),V(q.x,y1,0))};
+function budFor(q,s,kind){const old=buds.get(q.id);if(old)old.removeFromParent();const g=new THREE.Group;g.userData.kind=kind;
+ const b=put(g,new THREE.SphereGeometry(kind==='rest'?.2:.33,20,14),BUD[kind]);b.scale.y=1.25;
+ if(kind!=='rest')for(const d of[-1,1]){const l=put(g,new THREE.SphereGeometry(.3,14,10),leafM,d*.42,-.2,.02);l.scale.set(1.25,.32,.6);l.rotation.z=d*.5}
+ plant.add(g);buds.set(q.id,g);return g}
+const kindAt=(q,s)=>q.born<s?'ready':'rest';
+async function grow(q,s,anim,kind){const c=path(q,s),geo=new THREE.TubeGeometry(c,18,Math.max(.07,.2-s*.018),8),g=(put(plant,geo,stemM),budFor(q,s,kind||kindAt(q,s))),n=geo.index.count,end=c.getPoint(1);
+ if(!anim){g.position.copy(end);return}
+ const o={k:0};geo.setDrawRange(0,0);g.scale.setScalar(.6);live.add(o);o.step=()=>{geo.setDrawRange(0,Math.floor(o.k*18)*(n/18));c.getPoint(o.k,g.position);g.scale.setScalar(.6+.4*o.k)};o.step();
+ await tw(o,{k:1},950,0,'out');live.delete(o);geo.setDrawRange(0,Infinity);g.position.copy(end);g.scale.setScalar(1)}
+const live=new Set;
+function plantAt(s,kinds){live.clear();clear(plant);buds=new Map;seed.visible=s===0;for(let k=1;k<=s;k++)for(const q of alive(k))grow(q,k,false,k===s?kinds?.(q):undefined)}
+const topY=s=>.4+s*UP;
+const lookPlant=s=>look({x:s<3?-.3:PX-.7,y:topY(s)/2+.15,z:0,w:s<3?7:s<5?12.2:13.5,h:topY(s)+1.6,p:.13});
+const tally=(s,hi)=>[...Array(s)].map((_,i)=>({x:s<3?-2.4:s<5?PX-6:PX-6.3,y:topY(i+1),z:0,cls:'n',html:`${count(i+1)}`+(i+1===hi?'<small>now</small>':'')}));
+
+/* ===== square beds, laid in a spiral. A bed of side n holds n rows of n seedlings ===== */
+const BX=100,F=[1,1,2,3,5,8,13,21,34],laid=[];
+{let r=[0,0,1,1];laid.push({n:1,x:.5,z:.5,r});for(let i=1;i<F.length;i++){const n=F[i],[a,b,c,d]=r;let q;
+ if(i%4===1){q=[c,b];r=[a,b,c+n,d]}else if(i%4===2){q=[a,d];r=[a,b,c,d+n]}else if(i%4===3){q=[a-n,b];r=[a-n,b,c,d]}else{q=[a,b-n];r=[a,b-n,c,d]}
+ laid.push({n,x:q[0]+n/2,z:q[1]+n/2,r})}}
+const beds=new THREE.Group;beds.position.x=BX;scene.add(beds);
+const woodM=mat('#c99457'),sproutM=mat('#3f9b35',{side:THREE.DoubleSide});
+const sproutG=(()=>{const g=new THREE.SphereGeometry(.24,8,6);g.scale(1,.75,1);g.userData.keep=1;return g})();
+function bed(n){const g=new THREE.Group,t=Math.min(.12,.05+n*.008);g.userData.n=n;put(g,new THREE.BoxGeometry(n-.04,.36,n-.04),woodM,0,.18,0);put(g,new THREE.BoxGeometry(n-.04-2*t,.1,n-.04-2*t),soil,0,.35,0);
+ const m=new THREE.InstancedMesh(sproutG,sproutM,n*n),x=new THREE.Matrix4;for(let i=0;i<n*n;i++)m.setMatrixAt(i,x.makeTranslation(i%n-n/2+.5,.5,Math.floor(i/n)-n/2+.5));m.castShadow=n<20;g.add(m);beds.add(g);return g}
+let cands=[];
+const edgeM=new THREE.MeshBasicMaterial({color:'#ffc21f'});
+/* the first k beds are down; choices wait beside them; edge marks the long side to fill */
+function bedsAt(k,choice=[]){clear(beds);cands=[];for(const q of laid.slice(0,k)){const g=bed(q.n);g.position.set(q.x,0,q.z)}
+ const r=laid[k-1].r;let marks=laid.slice(0,k).filter(q=>q.n>=F[k-1]/8).map(q=>({x:BX+q.x,y:.6,z:q.z,cls:'n',html:q.n})),box=[...r];
+ if(choice.length){const q=laid[k],n=q.n,i=k%4,L=i%2,cx=L?(i===3?r[0]:r[2]):(r[0]+r[2])/2,cz=L?(r[1]+r[3])/2:(i===0?r[1]:r[3]);
+  put(beds,new THREE.BoxGeometry(L?.16:n,.5,L?n:.16),edgeM,cx,.3,cz).castShadow=false;
+  box=[...q.r];const big=Math.max(...choice),gap=.8+n*.08,W=choice.reduce((a,b)=>a+b+gap,-gap);let x=(box[0]+box[2])/2-W/2;const z=box[3]+gap+big/2;
+  choice.forEach((c,j)=>{const g=bed(c);g.position.set(x+c/2,0,z);g.userData.home=g.position.clone();x+=c+gap;cands.push({id:'bed'+j,n:c,g,fit:()=>{const d=(c-n)/2;return V(q.x+(i===3?-d:i===1?d:0),0,q.z+(i===0?-d:i===2?d:0))}});marks.push({on:g,x:BX,y:.6,z:0,cls:'n',html:c})});
+  const mid=(box[0]+box[2])/2;box=[Math.min(box[0],mid-W/2),box[1],Math.max(box[2],mid+W/2),z+big/2]}
+ const w=box[2]-box[0],h=box[3]-box[1],p=1.02;look({x:BX+(box[0]+box[2])/2,y:0,z:(box[1]+box[3])/2,w:w*1.12+.6,h:h*Math.sin(p)*1.12+.8,p});mark(marks)}
+
+/* ===== the flower head. Seed n sits at distance √n, turned t of a full circle from the one before ===== */
+const FX=230,FY=4,N=500,K=.3,GOLD=(Math.sqrt(5)-1)/2,flower=new THREE.Group;flower.position.set(FX,FY,0);scene.add(flower);
+const RAD=Math.sqrt(N+6)*K;
+put(flower,new THREE.CylinderGeometry(RAD+.12,RAD-.6,.7,96),mat('#38200f',{roughness:1}),0,-.35,0);
+const seeds=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),mat('#fff',{roughness:.5}),N);seeds.castShadow=true;seeds.frustumCulled=false;flower.add(seeds);
+/* 34 petals in two rings show that the head has finished packing */
+const petals=new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,10),mat('#ffc414',{roughness:.6}),68);petals.castShadow=true;petals.frustumCulled=false;flower.add(petals);
+const dial={t:.5,bloom:0},SX=new Float32Array(N),SZ=new Float32Array(N),dm=new THREE.Object3D,cc=new THREE.Color;
+let packed='',tint=null,room=0;
+/* the most space any seed could have without touching its nearest neighbour, as a share of the golden turn's */
+function roomFor(t){let m=9;for(let i=0;i<N;i++){const r=Math.sqrt(i+.5),a=i*t%1*2*Math.PI;SX[i]=r*Math.cos(a);SZ[i]=-r*Math.sin(a);for(let j=0;j<i;j++){const x=SX[i]-SX[j],z=SZ[i]-SZ[j],d=x*x+z*z;if(d<m)m=d}}return m}
+const BEST=roomFor(GOLD),roomPct=t=>roomFor(t)/BEST;
+function drawSeeds(){room=roomPct(dial.t);const w=Math.max(.2,Math.sqrt(room*BEST)/2*1.12)*K;
+ for(let i=0;i<N;i++){dm.position.set(SX[i]*K,.04,SZ[i]*K);dm.rotation.set(0,-Math.atan2(SZ[i],SX[i]),0);dm.scale.set(w*1.08,w*.6,w*.94);dm.updateMatrix();seeds.setMatrixAt(i,dm.matrix);seeds.setColorAt(i,cc.set(tint?.(i)||'#ecd29a'))}
+ seeds.instanceMatrix.needsUpdate=true;seeds.instanceColor.needsUpdate=true}
+function drawPetals(){petals.visible=dial.bloom>.01;for(let i=0;i<68;i++){const k=i<34?0:1,a=(i%34+k*.5)/34*Math.PI*2,L=(k?2.1:1.8)*dial.bloom+.001,d=RAD+L*.8;dm.position.set(Math.cos(a)*d,-.2-k*.12,Math.sin(a)*d);dm.rotation.set(0,-a,0);dm.scale.set(L,.07,.5*dial.bloom+.001);dm.updateMatrix();petals.setMatrixAt(i,dm.matrix)}petals.instanceMatrix.needsUpdate=true}
+const sig=()=>dial.t+'|'+dial.bloom+'|'+(tint?.key||'');
+const flowerAt=(t,bloom,c=null)=>{dial.t=t;dial.bloom=bloom;tint=c};
+const turnTo=(t,ms=1100)=>tw(dial,{t},ms);
+const deg=t=>Math.round((1-t)*3600)/10;
+const lookFlower=(b=0)=>look({x:FX,y:FY,z:0,w:2*(RAD+(b?4.1:.6)),h:2*(RAD+(b?3.9:.5)),p:1.3});
+/* spiral arms: seeds m apart, put in order round the rim so neighbours get different colours */
+const TWO=[['#ff7a1f','#ffd9b0'],['#2d6fd2','#cfe2ff']];
+function arms(m,upto,pair){const order=[...Array(m)].map((_,j)=>{const n=N-m+j;return[n*GOLD%1,n%m]}).sort((a,b)=>a[0]-b[0]),rank=[];order.forEach((o,i)=>rank[o[1]]=i);
+ const f=i=>i<130||rank[i%m]>=upto?'#8d7350':pair[rank[i%m]%2];f.key=m+':'+upto;return f}
+
+/* ===== camera: one shot, never cut. It always leaves room for the words ===== */
+const aim={x:0,y:3,z:0,w:12,h:8,p:.2},eye={x:0,y:3,z:0,d:40,p:.2,o:0};let W=1,H=1,sayH=200,topH=90;
+function want3(){const f=Math.tan(cam.fov*Math.PI/360),cover=B0.classList.contains('cover'),bot=cover?0:sayH,top=cover?H*.02:topH,free=Math.max(.22,(H-top-bot)/H);return{d:Math.max(aim.w/2/f/(W/H)*1.04,aim.h/2/f/free*1.04)+(aim.p<.5?1:0),o:(bot-top)/2}}
+function look(a){Object.assign(aim,a);const s=Math.max(aim.w,aim.h)*.75+3,c=sun.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.near=1;c.far=s*6+60;c.updateProjectionMatrix()}
+function measure(){sayH=$('say').offsetHeight;const b=$('board');topH=b.innerHTML?b.offsetTop+b.offsetHeight+10:62}
+function size(){W=innerWidth;H=innerHeight;R.setSize(W,H);cam.aspect=W/H;measure();snap()}
+function snap(){const q=want3();Object.assign(eye,{x:aim.x,y:aim.y,z:aim.z,p:aim.p,d:q.d,o:q.o})}
+new ResizeObserver(measure).observe($('say'));new ResizeObserver(measure).observe($('board'));
+const v=V(0,0,0),project=p=>{v.copy(p).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
+
+/* slow machine: draw fewer pixels, then drop the live shadows */
+let last=0,slow=0,level=0;const ease=ms=>{if(document.hidden||ms>1500)return;slow=ms>45?slow+1:Math.max(0,slow-.5);if(slow>12&&level<3){slow=0;level++;R.setPixelRatio([1,1,.8,.65][level]);if(level===3)sun.castShadow=false;R.setSize(W,H)}};
+const tmp=V(0,0,0);
+function frame(now){requestAnimationFrame(frame);ease(now-last);const dt=Math.min(.12,(now-last)/1000);last=now;
+ for(const t of[...tws]){if(t.wait>0){t.wait-=dt*1000;continue}if(!t.a){t.a={};for(const k in t.to)t.a[k]=t.o[k]}t.t=Math.min(1,t.t+dt*1000/t.ms);const e=t.e(t.t);for(const k in t.to)t.o[k]=t.a[k]+(t.to[k]-t.a[k])*e;if(t.t===1){tws=tws.filter(x=>x!==t);t.done()}}
+ for(const o of live)o.step();
+ if(packed!==sig()){packed=sig();drawSeeds();drawPetals();onDial?.()}
+ const q=want3(),k=calm?1:1-Math.exp(-dt*3.2);for(const a of['x','y','z','p'])eye[a]+=(aim[a]-eye[a])*k;eye.d+=(q.d-eye.d)*k;eye.o+=(q.o-eye.o)*k;
+ cam.setViewOffset(W,H,0,eye.o,W,H);
+ const c=Math.cos(eye.p)*eye.d,sw=calm?0:Math.sin(now/5200)*.03;cam.position.set(eye.x+Math.sin(sw)*c,Math.max(.6,eye.y+Math.sin(eye.p)*eye.d),eye.z+Math.cos(sw)*c);cam.lookAt(eye.x,eye.y,eye.z);scene.fog.near=eye.d+25;scene.fog.far=eye.d*1.6+130;
+ const s=Math.max(aim.w,aim.h);sun.position.set(eye.x-s*.7-6,eye.y+s*1.3+14,eye.z+s*.6+6);sun.target.position.set(eye.x,eye.y,eye.z);
+ if(want&&!calm)for(const i of want.right){const g=want.at[i];if(g&&!g.userData.held&&want.pulse)g.scale.setScalar(1+.09*Math.sin(now/230))}
+ cam.updateMatrixWorld();
+ for(const m of mk){const p=m.on?m.on.getWorldPosition(tmp):tmp.set(m.x,0,m.z);p.y+=m.y;const[x,y]=project(p);m.d.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}
+ const g=focus&&want?.at[focus];if(g){const[x,y]=project(g.getWorldPosition(tmp));$('ring').style.transform=`translate(${x}px,${y}px)`}
+ R.render(scene,cam)}
+
+/* ===== words, asking, wrong answers ===== */
+let mk=[],onDial=null;
+function mark(a=[]){$('marks').innerHTML='';mk=a.map(m=>{const d=document.createElement('div');d.className='m '+(m.cls||'');d.innerHTML=m.html;$('marks').append(d);return{...m,d}})}
+const tell=(h,p='')=>{$('h').innerHTML=h;$('p').innerHTML=p;const s=$('say');s.classList.remove('new');void s.offsetWidth;s.classList.add('new')};
+const board=h=>{$('board').innerHTML=h||''};
+const series=(n,q)=>'<span class="run">'+F.concat(55).slice(0,n).map((x,i)=>`<span>${q&&q.includes(i)?`<b>${x}</b>`:x}</span>`).join('')+'</span>';
+let done=null,want=null,quiet=0,idle,skip=null,wrong=0,at=0;
+const buttons=next=>{const g=$('go');g.innerHTML='';if(at>0){const b=document.createElement('button');b.textContent='Back';b.onclick=()=>finish(at-1);g.append(b)}if(next){const b=document.createElement('button');b.textContent=next;b.className='on';b.onclick=()=>finish();g.append(b)}};
+const calmDown=()=>{clearTimeout(idle);focus=null;$('ring').classList.remove('on');if(want)for(const i in want.at)want.at[i].scale?.setScalar(1)};
+let focus=null;
+const finish=r=>{if(!done)return;const d=done;calmDown();done=null;want=null;$('go').innerHTML='';d(r)};
+const pause=()=>new Promise(r=>done=r);
+const read=(h,p,next='Next')=>{tell(h,p);buttons(next);quiet=performance.now()+300;return pause()};
+/* two misses or nine quiet seconds, and a ring shows where to tap */
+const reveal=()=>{if(!want)return;focus=want.right[0];if(focus)$('ring').classList.add('on')};
+const rest=()=>{clearTimeout(idle);idle=setTimeout(reveal,9000)};
+/* tap things in the garden. hit(id) handles a right one and returns true once all are done */
+function ask({at:a,right,h,p,miss,hit,drag,pulse=true}){tell(h,p);buttons();want={at:a,right,h,p,miss,hit,drag,pulse,n:0};quiet=performance.now()+300;rest();return pause()}
+async function oops(a,b,back){wrong++;const c=$('ctl');c.inert=true;$('oops').textContent=a;$('oops').classList.add('on');tell(b);$('go').innerHTML='';$('oops').style.bottom=$('say').offsetHeight+14+'px';
+ await new Promise(r=>{const from=performance.now()+600,t=setTimeout(end,4200);function end(){skip=null;clearTimeout(t);r()}skip=()=>performance.now()>from&&end()});
+ $('oops').classList.remove('on');c.inert=false;await back?.()}
+async function choose(id){if(!want||skip||!id||!(id in want.at))return;const w=want;
+ if(w.right.includes(id)){w.at[id].scale.setScalar(1);w.right=w.right.filter(x=>x!==id);focus=null;$('ring').classList.remove('on');rest();if(await w.hit(id)&&want===w)finish();return}
+ if(w.right.length===0)return;clearTimeout(idle);const[a,b]=w.miss(id);await oops(a,b);if(want===w){tell(w.h,w.p);buttons();rest();if(++w.n>1)reveal()}}
+/* answer with buttons */
+function pickOne(list,right,h,p,miss){tell(h,p);buttons();const c=$('ctl');c.innerHTML='';for(const x of list){const b=document.createElement('button');b.textContent=x;b.onclick=async()=>{if(skip||!done)return;if(x===right){c.innerHTML='';finish();return}const[a,t]=miss(x);await oops(a,t);if(c.contains(b)){tell(h,p);buttons();b.focus()}};c.append(b)}return pause()}
+
+const ray=new THREE.Raycaster,cast=e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/H*2),cam);return ray.ray};
+/* a finger is wide: take the nearest thing within 44 px if nothing is hit exactly */
+function pick(e){if(!want)return;cast(e);let best=null,bd=1e9;for(const id in want.at){const g=want.at[id],h=ray.intersectObject(g,true)[0];if(h)return id;if(want.drag)continue;const[x,y]=project(g.getWorldPosition(tmp)),d=Math.hypot(x-e.clientX,y-e.clientY);if(d<44&&d<bd){bd=d;best=id}}return best}
+const lawn=new THREE.Plane(V(0,1,0),0),hitP=V(0,0,0);let held=null;
+host.addEventListener('pointerdown',e=>{if(skip){skip();return}if(performance.now()<quiet||!want)return;const id=pick(e);if(!id)return;
+ if(want.drag&&ray.ray.intersectPlane(lawn,hitP)){const g=want.at[id];held={id,g,dx:g.position.x-hitP.x,dz:g.position.z-hitP.z,x:e.clientX,y:e.clientY,moved:false};g.userData.held=true;g.scale.setScalar(1);g.position.y=.6;try{host.setPointerCapture(e.pointerId)}catch{}}else choose(id)});
+host.addEventListener('pointermove',e=>{if(held){if(Math.hypot(e.clientX-held.x,e.clientY-held.y)>8)held.moved=true;if(held.moved&&cast(e).intersectPlane(lawn,hitP))held.g.position.set(hitP.x+held.dx,.6,hitP.z+held.dz);return}host.style.cursor=want&&pick(e)?(want.drag?'grab':'pointer'):''});
+const letGo=cancel=>{if(!held)return;const q=held;held=null;q.g.userData.held=false;const go=home=>tw(q.g.position,{x:home.x,y:0,z:home.z},400);if(!want){return}
+ if(cancel||q.moved&&!want.drag(q.id)){go(q.g.userData.home);return}choose(q.id)};
+host.addEventListener('pointerup',()=>letGo());host.addEventListener('pointercancel',()=>letGo(true));
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,onB=e.target.tagName==='BUTTON',ok=k==='Enter'||k===' ';if(skip){if(ok){e.preventDefault();skip()}return}if(B0.className.match(/cover|recap/)||!done)return;
+ if(k==='Backspace'||k==='PageUp'||(!want&&k==='ArrowLeft')){e.preventDefault();if(at>0)finish(at-1);return}
+ if(want){const g=Object.keys(want.at);if(k==='ArrowRight'||k==='ArrowLeft'){e.preventDefault();const i=g.indexOf(focus);focus=g[i<0?0:(i+(k==='ArrowLeft'?-1:1)+g.length)%g.length];$('ring').classList.add('on');rest()}else if(ok&&focus&&!onB){e.preventDefault();choose(focus)}return}
+ if((k==='ArrowRight'||k==='PageDown'||(ok&&!onB))&&performance.now()>quiet){e.preventDefault();$('go').querySelector('.on')?.click()}});
+
+/* ===== the lesson, beat by beat ===== */
+const B=[],PART=[['plant','Grow a plant'],['rule','Find the rule'],['beds','Fit the beds'],['ratio','One ratio'],['turn','Turn and plant'],['best','The best turn'],['spirals','Count the spirals'],['play','Your turn']];
+let NOW=0;const beat=f=>B.push({f,part:NOW});
+beat(async()=>{plantAt(0);seed.position.y=2.1;look({x:0,y:1.3,z:0,w:7,h:4.4,p:.2});
+ return ask({at:{seed},right:['seed'],h:'Here is one seed.',p:'Tap it to plant it.',hit:async()=>{await tw(seed.position,{y:.3},500);return true}});
+});
+/* grow from season s-1 to s with nothing to tap */
+beat(async()=>{plantAt(1);look({x:0,y:1.3,z:0,w:7,h:4.4,p:.2});clear(plant);buds=new Map;await grow(shoots[0],1,true);mark(tally(1));board();
+ return read('Season 1: one shoot.','A new shoot is small and pale. It rests for one season before it can do anything.','Next season')});
+/* every ready shoot sprouts when tapped; resting ones only grow taller */
+const season=(s,words)=>async()=>{if(s===2){plantAt(1);lookPlant(2);mark(tally(1));await grow(shoots[0],2,true)}else{plantAt(s);lookPlant(s)}
+ mark(tally(s,s));board(series(s));const a={};for(const q of alive(s))a['s'+q.id]=buds.get(q.id);let left=ready(s).length;const jobs=[];
+ const r=await ask({at:a,right:ready(s).map(q=>'s'+q.id),...words,miss:()=>['Still resting','This shoot is new. Small and pale means it rests this season. Tap the yellow ones.'],hit:async id=>{const q=shoots[+id.slice(1)],kid=shoots.find(c=>c.from===q.id&&c.born===s+1);delete want.at[id];if(--left===0)lookPlant(s+1);const j=Promise.all([grow(q,s+1,true),grow(kid,s+1,true)]);jobs.push(j);if(left)return false;clearTimeout(idle);buttons();
+  await Promise.all([...jobs,...alive(s).filter(c=>c.born===s).map(c=>grow(c,s+1,true))]);return true}});return r};
+beat(season(2,{h:'Now it is ready.',p:'A ready shoot is yellow with leaves. Tap it, and it sprouts one new shoot.'}));
+beat(season(3,{h:'Two shoots. Only one is ready.',p:'Ready shoots sprout every season. Tap the one that is ready.'}));
+beat(season(4,{h:'Three shoots now.',p:'Tap every shoot that is ready.'}));
+NOW=1;
+beat(async()=>{plantAt(5);lookPlant(5);mark(tally(5,5));board(series(5)+' <b>?</b>');
+ return pickOne([6,7,8,10],8,'Five shoots. How many next season?','Look at the plant. Yellow shoots sprout. Pale shoots rest.',x=>({6:['Too few','That adds one new shoot. But count the yellow ones: more than one is ready.'],7:['Too few','That adds two, like last time. But count the yellow ones: there are more now.'],10:['Too many','That doubles all five. But the pale ones are resting, so they add nothing yet.']})[x])});
+beat(async()=>{plantAt(5);lookPlant(6);mark(tally(5));board(series(5));await Promise.all(alive(6).map(q=>grow(q,6,true,q.born===6?'fresh':'ready')));mark(tally(6,6));board('5 old + 3 new = <b>8</b>');
+ return read('Eight! Five stayed, three are new.','The three orange shoots came from the three that were already here last season. So 8 is 5 + 3, the last two counts.')});
+beat(async()=>{plantAt(6,q=>q.born===6?'fresh':'ready');lookPlant(6);mark(tally(6,6));let on=[];const h='Now you make the next number.',p='Tap the two numbers that add up to the next count.';
+ const c=$('ctl');c.innerHTML='';board('? + ? = <b>?</b>');tell(h,p);buttons();
+ F.slice(0,6).forEach((x,i)=>{const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',false);b.onclick=async()=>{if(skip||!done)return;on=on.includes(i)?on.filter(j=>j!==i):[...on,i];const show=()=>{[...c.children].forEach((e,j)=>e.setAttribute('aria-pressed',on.includes(j)));board(`${on[0]!=null?F[on[0]]:'?'} + ${on[1]!=null?F[on[1]]:'?'} = <b>${on.length>1?F[on[0]]+F[on[1]]:'?'}</b>`)};show();
+  if(on.length<2)return;if(on.includes(4)&&on.includes(5)){c.inert=true;await wait(900);c.inert=false;c.innerHTML='';finish();return}
+  const sum=F[on[0]]+F[on[1]];await oops('Not those two',`That makes ${sum}. All 8 shoots stay, and the new ones come from the count just before.`);if(!c.contains(b))return;on=[];show();tell(h,p);buttons()};c.append(b)});
+ return pause()});
+beat(()=>{plantAt(6,q=>q.born===6?'fresh':'ready');lookPlant(6);mark(tally(6));board(series(7,[4,5,6]));return read('5 + 8 = 13. That is the whole rule.','Add the last two numbers to get the next one. This is the <b>Fibonacci series</b>.','Use it')});
+NOW=2;
+const fitBed=(k,choice,words)=>async()=>{bedsAt(k,choice);board(series(k));const a={};cands.forEach(c=>a[c.id]=c.g);const n=F[k],ok=cands.find(c=>c.n===n),of=id=>cands.find(c=>c.id===id);
+ const near=id=>{const p=a[id].position,q=laid[k];return Math.hypot(p.x-q.x,p.z-q.z)<n*.75+1};
+ return ask({at:a,right:[ok.id],pulse:false,...words,drag:near,
+  miss:id=>{const c=of(id),p=c.fit();tw(c.g.position,{x:p.x,y:0,z:p.z},450);const home=c.g.userData.home;const t=setInterval(()=>{if(!skip){clearInterval(t);if(c.g.parent)tw(c.g.position,{x:home.x,y:0,z:home.z},500)}},120);return c.n<n?['Too small',`A bed of side ${c.n} leaves part of the yellow edge empty.`]:['Too big',`A bed of side ${c.n} sticks out past the yellow edge.`]},
+  hit:async id=>{const g=a[id],p=of(id).fit();buttons();clearTimeout(idle);await tw(g.position,{x:p.x,y:0,z:p.z},600,0,'out');await wait(500);return true}})};
+beat(fitBed(3,[2,3,4],{h:'Plant each count as a square bed.',p:'1, 1 and 2 are down. Which bed fits the yellow edge exactly? Drag it there, or tap it.'}));
+beat(fitBed(4,[4,5,6],{h:'The edge is longer now.',p:'Look at which two beds make up the yellow edge. Which new bed fits?'}));
+beat(fitBed(5,[7,8],{h:'One more.',p:'Add the two sides along the yellow edge, then choose.'}));
+beat(()=>{bedsAt(6);board('1² + 1² + 2² + 3² + 5² + 8² = <b>8 × 13</b>');return read('A perfect rectangle, every time.','Each new side is the last two sides added together. So squares of Fibonacci numbers never leave a gap.')});
+NOW=3;
+const dec=x=>String(+x.toFixed(3)),ratios=k=>{const G=F.concat(55);return '<span class="r">'+[...Array(k-1)].map((_,i)=>{const r=G[i+2]/G[i+1];return`<span>${i===k-2?`<b>${dec(r)}</b>`:dec(r)}</span>`}).join('')+'</span>'};
+const addBed=(k,h,p,next)=>async()=>{bedsAt(k);const g=beds.children[k-1];if(k>6&&!calm){g.position.y=k*2;tw(g.position,{y:0},700,250,'out')}const G=F.concat(55);board(`${G[k]} ÷ ${G[k-1]} = ${ratios(k)}`.replace(/= .*/,`= <b>${dec(G[k]/G[k-1])}</b>`)+'<br>'+ratios(k));return read(h,p,next)};
+beat(addBed(6,'Divide the long side by the short side.','13 ÷ 8 is 1.625. The row above shows the same sum for every smaller rectangle. Now watch what happens as it grows.','Add a bed of 13'));
+beat(addBed(7,'A bit lower.','The first answers jumped about: 2, then 1.5, then 1.667. The jumps are getting smaller.','Add a bed of 21'));
+beat(addBed(8,'A bit higher.','Too high, too low, too high, too low. Each jump is smaller than the one before.','Add a bed of 34'));
+beat(addBed(9,'It settles near 1.618.','This number is the <b>golden ratio</b>. The Fibonacci series gets closer and closer to it, for ever.','Now, a flower'));
+NOW=4;
+const chips=(list,first)=>{const c=$('ctl');c.innerHTML='';const seen=new Set;for(const[label,t,h,p]of list){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',false);b.onclick=()=>{if(!done)return;turnTo(t);[...c.children].forEach(e=>e.setAttribute('aria-pressed',e===b));seen.add(label);b.classList.add('did');tell(h,p);if(seen.size===list.length)buttons('Next')};c.append(b)}};
+beat(()=>{flowerAt(.5,0);mark();board();lookFlower();return read('A sunflower plants seeds too.','Each new seed starts in the middle and pushes the older ones out. Between seeds, the flower makes a turn. This one turns half a circle each time.')});
+beat(()=>{flowerAt(.5,0);mark();board('How far to turn between seeds?');lookFlower();
+ chips([['1/2',1/2,'Half a turn: 2 lines.','After 2 seeds it points the same way again. Most of the flower is empty.'],['3/5',3/5,'Three fifths: 5 lines.','After 5 seeds it points the same way again, so seeds line up.'],['5/8',5/8,'Five eighths: 8 lines.','After 8 seeds it is back where it started. More lines, but still gaps.']]);tell('Try all three turns.','Count the lines each one makes. These fractions are made of Fibonacci numbers.');buttons();return pause()});
+beat(async()=>{flowerAt(5/8,0);mark();board('1/2 → 2 &nbsp; 3/5 → 5 &nbsp; 5/8 → 8');lookFlower();$('ctl').innerHTML='';
+ const r=await pickOne([8,13,21],13,'How many lines will 8/13 make?','Look at the bottom number of each fraction.',x=>x===8?['That is the top number','5/8 made 8 lines, not 5. The bottom number tells you when the turns repeat.']:['Too far along','21 is the next one after. The turns repeat after 13 seeds, before reaching 21.']);
+ if(r!==undefined)return r;board('8/13 → <b>13</b>');await turnTo(8/13);return read('Thirteen lines, thirteen gaps.','Any simple fraction repeats, so the seeds always line up. The flower needs a turn that never repeats.')});
+NOW=5;
+const slider=(min,max,val,fn)=>{const c=$('ctl');c.innerHTML=`<label><span>Turn between seeds</span><output></output><input type="range" min="${min}" max="${max}" step="0.1" value="${val}"></label>`;const i=c.querySelector('input'),o=c.querySelector('output'),show=()=>o.textContent=(+i.value).toFixed(1)+'°';i.oninput=()=>{tws=tws.filter(t=>t.o!==dial);dial.t=i.value/360*-1+1;show();fn?.(+i.value)};show();return i};
+const roomLine=()=>board(`Room for each seed: <b>${Math.round(room*100)}%</b>`);
+beat(async()=>{flowerAt(1-141/360,0);mark();lookFlower();roomLine();onDial=roomLine;let won=false;tell('Close the gaps.','Slide until every seed has the most room. Try to reach 100%. The arrow keys move one small step.');buttons();
+ slider(130,145,141,d=>{const best=Math.abs(d-137.5)<.04;if(best&&!won){won=true;tell('137.5°. Every gap is gone.','Move away by one step and the lines come back. Go and check, then carry on.');buttons('Next')}});
+ return pause()});
+beat(async()=>{flowerAt(1-137.5/360,0);dial.t=GOLD;mark();board('1 ÷ 1.618 = <b>0.618</b> of a turn');lookFlower(1);tw(dial,{bloom:1},1500,200,'out');return read('It is the golden ratio again.','0.618 of a turn is 222.5° one way, or 137.5° the other way. It never becomes a simple fraction, so seeds never line up. This is the <b>golden angle</b>.')});
+NOW=6;
+const sweep=async(m,pair)=>{const o={k:0};live.add(o);let shown=-1;o.step=()=>{const k=Math.round(o.k);if(k!==shown){shown=k;tint=arms(m,k,pair);board(`Spirals: <b>${k}</b>`)}};await tw(o,{k:m},m*85,0,'lin');o.step();live.delete(o);tint=arms(m,m,pair);board(`Spirals: <b>${m}</b>`)};
+beat(async()=>{flowerAt(GOLD,1);mark();board();lookFlower(1);const r=await read('Look at the edge. Do you see spirals?','Nobody drew them. They appear because the seeds are packed so well. Let us count the ones that curve one way.','Count them');if(r!==undefined)return r;
+ tell('Counting…','Each colour change is one more spiral.');await sweep(34,TWO[0]);return read('34 spirals this way.','34 is in our series: 1, 1, 2, 3, 5, 8, 13, 21, 34.')});
+beat(async()=>{flowerAt(GOLD,1,arms(34,34,TWO[0]));mark();board('One way: <b>34</b> &nbsp; Other way: <b>?</b>');lookFlower(1);
+ const r=await pickOne([44,55,68],55,'How many curve the other way?','You know the rule now. The two counts are neighbours in the series.',x=>x===44?['Not in the series','44 is 34 + 10. What comes just before 34? Add that instead.']:['Not in the series','68 is 34 doubled. The rule adds the last two numbers: 21 and 34.']);if(r!==undefined)return r;
+ tell('Counting…','Let us check your answer.');await sweep(55,TWO[1]);return read('55, just as the rule says.','21 + 34 = 55. Next time you see a real sunflower, count both ways. Most show Fibonacci numbers, but not all of them do.')});
+NOW=7;
+beat(async()=>{flowerAt(GOLD,1);mark();lookFlower(1);roomLine();let found=false;onDial=()=>{roomLine();if(!found&&room>.9&&Math.abs(dial.t-GOLD)>.01){found=true;tell('You found it: 99.5°.','Its spirals follow the same add-the-last-two rule, but start from 1, 3, 4, 7, 11.')}};slider(90,180,137.5);tell('Now it is your flower.','Slide anywhere from 90° to 180°. One other turn packs almost as well. Can you find one above 90%?');buttons('Finish');return pause()});
+
+/* ===== running it ===== */
+$('dots').innerHTML='';PART.forEach(([id,name],i)=>{const b=document.createElement('button');b.setAttribute('aria-label',name);b.title=name;b.onclick=()=>jump(i);$('dots').append(b)});
+const first=p=>B.findIndex(x=>x.part===p);
+function jump(p){if(B0.classList.contains('recap')){B0.classList.remove('recap');run(first(p));return}if(skip||held)return;finish(first(p))}
+const part=p=>{$('pn').textContent=PART[p][1];[...$('dots').children].forEach((e,i)=>{e.className=i<p?'did':i===p?'now':'';if(i===p)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current')})};
+async function run(i){for(;i<B.length;){at=i;onDial=null;$('ctl').innerHTML='';board();mark();part(B[i].part);try{history.replaceState(null,'','#'+PART[B[i].part][0])}catch{}const r=await B[i].f();i=r??i+1}
+ onDial=null;$('ctl').innerHTML='';B0.classList.add('recap');$('recap').innerHTML=[['The rule','Add the last two numbers to get the next: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55…'],['Why the plant did it','Every shoot stays, and each one that was already here last season adds one more. That is the last count plus the one before it.'],['The ratio','Divide neighbours and you get closer and closer to 1.618, the golden ratio.'],['Why the sunflower does it','The golden turn, about 137.5°, never repeats, so every seed gets room. The spirals you see come in Fibonacci numbers.'],['Your wrong answers',wrong?`${wrong}. Play again and try to beat it.`:'None. Perfect!']].map(([a,b])=>`<p><small>${a}</small>${b}</p>`).join('')+'<button class="big" id="again">Play again</button>';
+ $('again').onclick=()=>{B0.classList.remove('recap');wrong=0;run(0)};$('again').focus()}
+addEventListener('resize',size);addEventListener('hashchange',()=>{const p=PART.findIndex(x=>'#'+x[0]===location.hash);if(p>=0&&!B0.classList.contains('cover')&&done&&B[at].part!==p)jump(p)});
+await Promise.race([document.fonts.load('800 40px "Bricolage Grotesque"'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+{const tall=innerWidth<innerHeight;bedsAt(3);plantAt(0);seed.position.y=.75;look(tall?{x:0,y:3.2,z:0,w:6,h:9,p:.12}:{x:-2.6,y:1.5,z:0,w:11,h:5,p:.12});mark();size();requestAnimationFrame(frame);
+ const p=PART.findIndex(x=>'#'+x[0]===location.hash),go=i=>{B0.classList.remove('cover');run(i)};
+ if(p>0)go(first(p));else{$('cp').textContent='Plant one seed, find the pattern, then use it to build a sunflower.';$('start').hidden=false;$('start').onclick=()=>go(0);$('start').focus({preventScroll:true})}}
+window.LESSON={B,F,laid,shoots,count,ready,project,dial,roomPct,GOLD,arms,cands:()=>cands,get want(){return want},get at(){return at},get busy(){return !done||!!skip},get room(){return room},get wrong(){return wrong}};
+</script>
+</body>
+</html>

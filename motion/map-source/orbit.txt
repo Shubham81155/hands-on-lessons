@@ -1,0 +1,31 @@
+  const NOISE = `
+    float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm(vec3 p, int n){ float a = .5, s = 0., t = 0.; for (int i = 0; i < 9; i++) { if (i >= n) break; s += a * n3(p); t += a; a *= .52; p = p * 2.03 + vec3(3.1, 1.7, 5.3); } return s / t; }
+    vec3 dirOf(vec2 u){ float a = u.x * 6.2831853, b = (1. - u.y) * 3.14159265; return vec3(-cos(a) * sin(b), cos(b), sin(a) * sin(b)); }`;
+  function bake(w, h, body) {
+    const rt = new THREE.WebGLRenderTarget(w, h, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false, anisotropy: 8 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ blending: THREE.NoBlending, depthTest: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u;' + NOISE + 'void main(){ vec3 d = dirOf(u);' + body + '}' }));
+    m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); const r = Deck.renderer;
+    r.setRenderTarget(rt); r.render(s, new THREE.Camera()); r.setRenderTarget(null); m.geometry.dispose(); m.material.dispose(); return rt.texture;
+  }
+  const LAND = `
+    vec3 wp = d * 1.55 + vec3(4.3, 9.1, 2.7); wp += .55 * vec3(fbm(d * 2.1 + 11., 4), fbm(d * 2.1 + 23., 4), fbm(d * 2.1 + 37., 4));
+    float e = fbm(wp, 9) - .5; e += .1 * (n3(d * 1.1 + 6.) - .5);`;
+  function planet() {
+    const map = bake(2048, 1024, LAND + `
+      float lat = abs(d.y), land = smoothstep(-.002, .004, e), wet = fbm(d * 3.4 + 51., 6), fine = fbm(d * 16. + 7., 5);
+      vec3 sea = mix(vec3(.012, .05, .15), vec3(.02, .13, .27), smoothstep(-.16, -.02, e)); sea = mix(sea, vec3(.07, .36, .42), smoothstep(-.025, 0., e) * .75);
+      float dry = smoothstep(.12, .3, lat) * smoothstep(.62, .42, lat) * smoothstep(.56, .44, wet);
+      vec3 g = mix(vec3(.055, .17, .05), vec3(.19, .27, .09), fine); g = mix(g, mix(vec3(.62, .47, .27), vec3(.78, .62, .4), fine), dry);
+      g = mix(g, vec3(.33, .33, .22), smoothstep(.62, .78, lat)); g = mix(g, vec3(.36, .27, .19), smoothstep(.07, .14, e) * .8);
+      float snow = max(smoothstep(.84, .9, lat + (fine - .5) * .16), smoothstep(.15, .2, e + (fine - .5) * .08));
+      vec3 c = mix(sea, g * (.8 + .4 * fine), land); c = mix(c, vec3(.9, .94, .98), snow);
+      gl_FragColor = vec4(c, (1. - land) * (1. - snow));`);
+    // r cloud, g height, b night lights
+    const aux = bake(2048, 1024, LAND + `
+      vec3 q = d * vec3(2.2, 3.6, 2.2); vec3 w = vec3(fbm(q + 3., 5), fbm(q + 17., 5), fbm(q + 29., 5)) - .5; float c = fbm(q * 1.15 + w * 2.6 + 41., 9);
+      c = smoothstep(.49, .74, c + .05 * sin(d.y * 11.)); 
+      float land = smoothstep(0., .01, e), town = smoothstep(.56, .72, fbm(d * 9. + 3., 4)) * smoothstep(.62, .8, n3(d * 90.)) * land * smoothstep(.8, .6, abs(d.y));
+      gl_FragColor = vec4(c, clamp(max(e, 0.) * 2.6 + .1 * land * fbm(d * 26., 4), 0., 1.), town, 1.);`);

@@ -1,0 +1,33 @@
+  // --- Planet textures: baked once on the graphics card from 3-D noise ----------------------------
+  const NOISE = `
+    float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm(vec3 p, int n){ float a = .5, s = 0., t = 0.; for (int i = 0; i < 9; i++) { if (i >= n) break; s += a * n3(p); t += a; a *= .52; p = p * 2.03 + vec3(3.1, 1.7, 5.3); } return s / t; }`;
+  function bakeMap(w, h, body, wrap = THREE.RepeatWrapping) {
+    const rt = new THREE.WebGLRenderTarget(w, h, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap, wrapT: wrap, depthBuffer: false, anisotropy: 8 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ blending: THREE.NoBlending, depthTest: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u;' + NOISE + 'void main(){' + body + '}' }));
+    m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); const r = Deck.renderer;
+    r.setRenderTarget(rt); r.render(s, new THREE.Camera()); r.setRenderTarget(null); m.geometry.dispose(); m.material.dispose(); return rt.texture;
+  }
+  Deck.globe = { NOISE, bake: bakeMap };
+
+
+// space
+map = bakeMap(2048, 1280, `
+      vec3 d = vec3((u.x - .5) * 3.3, 2.4, (u.y - .5) * 2.);
+      vec3 w = vec3(fbm(d * 2.1 + 11., 4), fbm(d * 2.1 + 23., 4), fbm(d * 2.1 + 37., 4)) - .5; float e = fbm(d * 1.5 + w * 1.1 + vec3(4.3, 9.1, 2.7), 9) - .5, fine = fbm(d * 14. + 7., 6), wet = fbm(d * 3. + 51., 5);
+      float land = smoothstep(-.004, .006, e); vec3 sea = mix(vec3(.01, .045, .15), vec3(.02, .15, .3), smoothstep(-.13, -.01, e)); sea = mix(sea, vec3(.08, .4, .45), smoothstep(-.02, 0., e) * .7);
+      vec3 gr = mix(vec3(.06, .17, .06), vec3(.22, .28, .1), fine); gr = mix(gr, mix(vec3(.55, .4, .22), vec3(.76, .6, .38), fine), smoothstep(.5, .38, wet)); gr = mix(gr, vec3(.34, .27, .2), smoothstep(.07, .13, e));
+      vec3 q = d * vec3(1.6, 1., 2.6); vec3 k = vec3(fbm(q + 3., 5), fbm(q + 17., 5), fbm(q + 29., 5)) - .5; float c = smoothstep(.47, .74, fbm(q * 1.3 + k * 2.8 + 41., 9));
+      gl_FragColor = vec4(mix(mix(sea, gr * (.7 + .5 * fine), land), vec3(.96), c * .93), (1. - land) * (1. - c));`, THREE.MirroredRepeatWrapping);
+// mission
+U.map.value = Deck.globe.bake(2048, 1024, `
+      float lo = u.x * 6.2831853, la = (u.y - .5) * 3.14159265; vec3 d = vec3(sin(lo) * cos(la), cos(lo) * cos(la), sin(la));
+      vec3 wp = d * 1.55 + vec3(7.3, 2.1, 5.7); wp += .55 * vec3(fbm(d * 2.1 + 11., 4), fbm(d * 2.1 + 23., 4), fbm(d * 2.1 + 37., 4)); float e = fbm(wp, 9) - .5;
+      float pad = distance(d, vec3(0., 1., 0.)); e = mix(e, min(e, -.03), smoothstep(.16, .08, abs(d.z)) ); e = max(e, .1 - pad * 3. + .06 * (fbm(d * 30., 5) - .5));
+      float land = smoothstep(-.002, .004, e), lat = abs(d.x * .3 + d.z * .95), wet = fbm(d * 3.4 + 51., 6), fine = fbm(d * 16. + 7., 5);
+      vec3 sea = mix(vec3(.012, .06, .17), vec3(.02, .15, .3), smoothstep(-.16, -.02, e)); sea = mix(sea, vec3(.07, .38, .44), smoothstep(-.03, 0., e) * .75);
+      vec3 gr = mix(vec3(.06, .19, .06), vec3(.2, .29, .1), fine); gr = mix(gr, mix(vec3(.62, .47, .27), vec3(.78, .62, .4), fine), smoothstep(.55, .42, wet)); gr = mix(gr, vec3(.36, .28, .2), smoothstep(.07, .14, e) * .7);
+      vec3 q = d * vec3(2.2, 2.2, 3.4), k = vec3(fbm(q + 3., 5), fbm(q + 17., 5), fbm(q + 29., 5)) - .5; float c = smoothstep(.5, .74, fbm(q * 1.15 + k * 2.6 + 41., 9));
+      gl_FragColor = vec4(mix(sea, gr * (.75 + .45 * fine), land), c);`);

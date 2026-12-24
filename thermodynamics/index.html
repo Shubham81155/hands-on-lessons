@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-deck="thermodynamics">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat changes everything</title>
+<meta name="claude:search" content="An interactive 3D slide deck that teaches thermodynamics. It opens on a dull bullet-point slide you set on fire, then walks through temperature, the four laws, the Carnot engine and boiling water with live particle simulations you burn, stir, squeeze, crank, pluck and sort by hand, with a challenge on every slide. Realistic flames and a metal hot-air engine with a flywheel. The background colour runs from cold blue to hot red with the temperature on each slide. Also: physics lecture, three.js presentation, heat and entropy explainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<main id="track" tabindex="-1">
+
+<section id="boring" aria-label="Slide 1">
+  <div class="txt">
+    <h1>Heat changes everything</h1>
+    <p>You have sat through this one. Set it on fire and see what it is made of.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Slide temperature</span><output id="b-heat-o">20 °C</output>
+      <input id="b-heat" type="range" min="0" max="1000" value="0"></label>
+    <p class="say" id="b-say" aria-live="polite">A solid. Every piece is holding on to its neighbours.</p>
+    <div class="row"><button id="b-reset">Print a fresh copy</button></div>
+  </div>
+</section>
+
+<section id="temperature" aria-label="Slide 2">
+  <div class="txt">
+    <h2>Temperature is motion</h2>
+    <p>This is argon gas. Start every atom at one identical speed and collisions soon spread them into the same lopsided curve, every time. Temperature sets where that curve sits.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <canvas class="plot" id="t-plot" role="img" aria-label="Histogram of atom speeds with the Maxwell–Boltzmann curve"></canvas>
+    <label class="range"><span>Temperature</span><output id="t-temp-o">300 K</output>
+      <input id="t-temp" type="range" min="50" max="1000" value="300"></label>
+    <div class="row"><button id="t-same">Give every atom the same speed</button><p class="say">Average speed <b id="t-mean">399 m/s</b><span id="t-clock"></span></p></div>
+  </div>
+</section>
+
+<section id="zeroth" class="wide" aria-label="Slide 3">
+  <div class="slot">
+    <span class="tag" id="z-la">A</span><span class="tag" id="z-lc">Thermometer</span><span class="tag" id="z-lb">B</span>
+  </div>
+  <div class="txt">
+    <h2>The law that makes thermometers work</h2>
+    <p><b>Zeroth law.</b> If A agrees with the thermometer, and B agrees with the thermometer, then A and B agree with each other. It was numbered zero because the first and second were already taken.</p>
+  </div>
+  <div class="ctl">
+    <label class="range"><span>Block A</span><output id="z-a-o">850 K</output>
+      <input id="z-a" type="range" min="100" max="900" value="850"></label>
+    <label class="range"><span>Block B</span><output id="z-b-o">150 K</output>
+      <input id="z-b" type="range" min="100" max="900" value="150"></label>
+    <div class="row"><button id="z-touch">Bring them together</button><p class="say" id="z-say" aria-live="polite">Apart, no heat flows.</p></div>
+  </div>
+</section>
+
+<section id="house" aria-label="Slide 4">
+  <style>#house .tag,#fridge .tag{font-size:15px}@media(max-width:820px){#h-plot{display:none}#house button,#fridge button{padding:6px 9px;font-size:15px}#house .row,#fridge .row{gap:8px}#house .tag,#fridge .tag{font-size:12px}#g-plot{height:72px}#house .say,#fridge .say{font-size:15px;line-height:1.35}#fridge .figs{display:grid;grid-template-columns:repeat(4,auto);gap:6px}#fridge .figs p{font-size:12px}#fridge .figs b{font-size:17px}}</style>
+  <div class="txt">
+    <h2>Heat always finds the gap</h2>
+    <p>Heat lost each second = U × area × temperature gap, where U says how easily a material lets heat through. Spend £1,000 of game money well, because the stove has one load of pellets. The 12-hour night takes 15 seconds.</p>
+  </div>
+  <div class="slot"><span class="tag" id="h-t1"></span><span class="tag" id="h-t2"></span><span class="tag" id="h-t3"></span><span class="tag" id="h-t4"></span></div>
+  <div class="ctl">
+    <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="h-loft">Loft roll, £300</button><button id="h-wall">Wall boards, £600</button><button id="h-glass">Double glazing, £900</button><button id="h-door">Door seals, £100</button></div>
+    <canvas class="plot" id="h-plot" style="height:clamp(76px,13vh,120px)" role="img" aria-label="Indoor temperature through the night"></canvas>
+    <div class="figs"><p><b id="h-in">–</b>inside</p><p><b id="h-loss">–</b>heat escaping</p><p><b id="h-cash">–</b>budget left</p></div>
+    <div class="row"><button id="h-go">Start the night</button><button id="h-cam">Heat camera</button><button id="h-reset">Start again</button></div>
+    <p class="say" id="h-say" aria-live="polite" style="min-height:3em">A winter evening, 0 °C outside.</p>
+  </div>
+</section>
+
+<section id="first" aria-label="Slide 5">
+  <div class="txt">
+    <h2>Energy keeps perfect books</h2>
+    <p><b>First law.</b> A gas can gain energy as heat or lose it by doing work, and the ledger always balances. Squeeze an insulated gas and it warms with no flame in sight.</p>
+  </div>
+  <div class="slot" id="f-slot"></div>
+  <div class="ctl">
+    <div class="bars" id="f-bars">
+      <div><span>Heat in, <i>Q</i></span><div class="bar"><i id="f-qb"></i></div><b id="f-q">0.00 kJ</b></div>
+      <div><span>Work out, <i>W</i></span><div class="bar"><i id="f-wb"></i></div><b id="f-w">0.00 kJ</b></div>
+      <div><span>Stored, Δ<i>U</i> = <i>Q</i> − <i>W</i></span><div class="bar"><i id="f-ub"></i></div><b id="f-u">0.00 kJ</b></div>
+    </div>
+    <label class="range"><span>Volume</span><output id="f-vol-o">24.0 L</output>
+      <input id="f-vol" type="range" min="8" max="40" step="0.1" value="24"></label>
+    <div class="row">
+      <button id="f-add">Add 500 J of heat</button><button id="f-sub">Remove 500 J</button><button id="f-reset">Reset</button>
+      <label class="check"><input type="checkbox" id="f-iso"> Hold temperature steady</label>
+    </div>
+    <p class="say">Gas is at <b id="f-t">300 K</b> and <b id="f-p">104 kPa</b></p>
+  </div>
+</section>
+
+<section id="engine" aria-label="Slide 6">
+  <div class="txt">
+    <h2>No engine keeps it all</h2>
+    <p>Carnot’s ideal engine runs between a hot source and a cold sink. Even with no friction, some heat must be thrown away. Only the two temperatures set the limit.</p>
+  </div>
+  <div class="slot"><span class="tag" id="e-tag">Hot source</span></div>
+  <div class="ctl">
+    <canvas class="plot" id="e-plot" role="img" aria-label="Pressure against volume through one engine cycle"></canvas>
+    <label class="range"><span>Hot source</span><output id="e-hot-o">600 K</output>
+      <input id="e-hot" type="range" min="400" max="800" value="600"></label>
+    <label class="range"><span>Cold sink</span><output id="e-cold-o">300 K</output>
+      <input id="e-cold" type="range" min="250" max="380" value="300"></label>
+    <div class="figs"><p><b id="e-eff">50%</b>best possible efficiency</p><p><b id="e-w">1.73 kJ</b>work per cycle</p><p><b id="e-qc">1.73 kJ</b>thrown away</p><p><b id="e-pow">0.2 kW</b>power now</p></div>
+  </div>
+</section>
+
+<section id="fridge" aria-label="Slide 7">
+  <div class="txt">
+    <h2>A fridge is an engine in reverse</h2>
+    <p>Heat will not climb from cold to hot by itself. A fridge pumps it uphill, and that takes work. Drag the door, and tap the pipes to see what each part does. The back is swung round so you can see it. One second here is six minutes.</p>
+  </div>
+  <div class="slot"><span class="tag" id="g-tag" hidden></span></div>
+  <div class="ctl">
+    <label class="range"><span>Compressor power</span><output id="g-p-o"></output>
+      <input id="g-p" type="range" min="0" max="200" step="5" value="0"></label>
+    <canvas class="plot" id="g-plot" role="img" aria-label="Temperature inside the fridge and in the kitchen against time"></canvas>
+    <div class="figs"><p><b id="g-in">–</b>food</p><p><b id="g-qc">–</b>heat taken out</p><p><b id="g-qh">–</b>heat to kitchen</p><p><b id="g-e">–</b>electricity used</p></div>
+    <div class="row"><button id="g-door">Open the door</button><button id="g-reset">Start again</button></div>
+    <p class="say" id="g-say" style="min-height:3em">The motor is off.</p>
+  </div>
+</section>
+
+<section id="second" class="wide" aria-label="Slide 8">
+  <div class="slot"></div>
+  <div class="txt">
+    <h2>Time has a favourite direction</h2>
+    <p><b>Second law.</b> The entropy of an isolated system never falls, give or take tiny flickers. Nothing forbids the gas from returning to one side. Spread out is simply where nearly all the arrangements are.</p>
+  </div>
+  <div class="ctl">
+    <label class="range"><span>Atoms</span><output id="s-n-o">100</output>
+      <input id="s-n" type="range" min="2" max="400" value="100"></label>
+    <div class="row"><button id="s-wall">Remove the wall</button><button id="s-rev" disabled>Reverse every atom</button><button id="s-demon">Play Maxwell’s demon</button><button id="s-door" hidden>Hold the door open</button></div>
+    <p class="say" id="s-say" hidden></p>
+    <div class="figs" id="s-figs"><p><b id="s-lr">100 | 0</b>left and right</p><p><b id="s-odds">1 in 10³⁰</b>odds of all being on the left</p><p><b id="s-seen">0</b>times seen since the wall went</p></div>
+  </div>
+</section>
+
+<section id="phases" aria-label="Slide 9">
+  <div class="txt">
+    <h2>Boiling water stops getting hotter</h2>
+    <p>Heat one kilogram of ice from −20 °C. Twice the thermometer stalls while energy pours in, because it is spent pulling molecules apart. Watch which part of the climb costs the most.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <canvas class="plot" id="p-plot" role="img" aria-label="Temperature of water against energy added, flat at 0 and 100 degrees"></canvas>
+    <label class="range"><span>Energy added</span><output id="p-e-o">0 kJ</output>
+      <input id="p-e" type="range" min="0" max="3091" value="0"></label>
+    <div class="row"><button id="p-burn">Light the burner</button><p class="say" id="p-say">Ice at <b>−20 °C</b></p></div>
+  </div>
+</section>
+
+<section id="cooker" aria-label="Slide 10">
+  <div class="txt">
+    <h2>Squeeze the steam, cook faster</h2>
+    <p>Water boils when its steam can push the air back. Raise the pressure and water stays liquid well past 100 °C, so dinner cooks faster. Too much pressure and something gives.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Gas flame</span><output id="q-f-o"></output>
+      <input id="q-f" type="range" min="0" max="100" step="1" value="0"></label>
+    <label class="range"><span>Valve weight</span><output id="q-w-o"></output>
+      <input id="q-w" type="range" min="0" max="150" step="5" value="70"></label>
+    <div class="figs"><p><b id="q-t">–</b>water temperature</p><p><b id="q-p">–</b>pressure inside</p><p><b id="q-c">–</b>cooked</p></div>
+    <div class="row"><button id="q-vent">Let steam out</button><button id="q-reset">New pot</button></div>
+    <p class="say" id="q-say" aria-live="polite">Cold water, lid locked.</p>
+  </div>
+</section>
+
+<section id="third" aria-label="Slide 11">
+  <div class="txt">
+    <h2>There is a bottom, and you cannot reach it</h2>
+    <p><b>Third law.</b> Near absolute zero a perfect crystal’s entropy settles to a fixed minimum. No finite number of steps gets you there. Halve the temperature as often as you like: half of something is still something.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <canvas class="plot" id="k-plot" role="img" aria-label="Logarithmic temperature scale with landmarks"></canvas>
+    <div class="figs"><p><b id="k-t">300 K</b>crystal temperature</p><p><b id="k-n">0</b>halvings so far</p><p><b id="k-m">0</b>moves since 300 K</p></div>
+    <div class="row"><button id="k-half">Halve it</button><button id="k-ten">Halve it ten times</button><button id="k-warm">Warm it up</button></div>
+    <p class="say" id="k-say" aria-live="polite">Room temperature.</p>
+  </div>
+</section>
+
+<section id="return" aria-label="Slide 12">
+  <div class="txt">
+    <h2>Order can be bought, never found</h2>
+    <p>You can have the burnt slide back. It takes work, and that work ends up as heat in the room. Same slide, but now you know what each line means.</p>
+  </div>
+  <div class="slot"></div>
+  <div class="ctl">
+    <label class="range"><span>Work done on the slide</span><output id="r-work-o">0%</output>
+      <input id="r-work" type="range" min="0" max="1000" value="0"></label>
+    <p class="say" id="r-say" aria-live="polite">8,160 pieces in a heap. Left alone, they will stay one.</p>
+    <div class="row"><button id="r-again">Start again</button></div>
+  </div>
+</section>
+
+<section id="power" class="wide" aria-label="Slide 13">
+  <div class="txt">
+    <h2>Boss level: keep the city lit</h2>
+    <p>Burn coal to boil water, spin the turbine with the steam and dump the leftover heat. Every law you have met is working at once. The evening lasts 70 seconds, the turbine is shown slowed down and the plant is simplified.</p>
+  </div>
+  <div class="slot"><span class="tag" id="w-t1"></span><span class="tag" id="w-t2"></span></div>
+  <div class="ctl">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      <label class="range"><span>Fuel</span><output id="w-f-o"></output>
+        <input id="w-f" type="range" min="0" max="100" step="1" value="30"></label>
+      <label class="range"><span>Steam</span><output id="w-v-o"></output>
+        <input id="w-v" type="range" min="0" max="100" step="1" value="40"></label>
+      <label class="range"><span>Cooling</span><output id="w-c-o"></output>
+        <input id="w-c" type="range" min="0" max="100" step="1" value="40"></label>
+    </div>
+    <canvas class="plot" id="w-plot" style="height:74px" role="img" aria-label="Power needed through the evening, and the power you have made"></canvas>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="figs" style="flex-wrap:nowrap;column-gap:14px;white-space:nowrap"><p><b id="w-out">–</b>made</p><p><b id="w-need">–</b>needed</p><p><b id="w-eff">–</b>efficiency</p></div><button id="w-go">Start</button></div>
+    <p class="say" id="w-say" style="min-height:3em"></p>
+  </div>
+</section>
+
+</main>
+
+<p id="fail" hidden>The 3D scenes could not start in this browser. The text and figures still work.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/places.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/game.js"></script>
+<script src="js/props.js"></script>
+<script src="js/slide-tiles.js"></script>
+<script src="js/temperature.js"></script>
+<script src="js/zeroth.js"></script>
+<script src="js/piston.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/second.js"></script>
+<script src="js/phases.js"></script>
+<script src="js/third.js"></script>
+<script src="js/house.js"></script>
+<script src="js/fridge.js"></script>
+<script src="js/cooker.js"></script>
+<script src="js/power.js"></script>
+<script>Deck.start()</script>
+</body>
+</html>
