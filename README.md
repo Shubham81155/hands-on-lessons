@@ -23,7 +23,7 @@ python -m http.server 8000
 
 Then open <http://localhost:8000>.
 
-You need a browser with WebGL and an internet connection, because Three.js, the fonts and the GPT-4 tokenizer load from CDNs. Use a server instead of double-clicking `index.html`: browsers restrict pages opened as files, so the topic picker can't fully connect to the lessons.
+You need a browser with WebGL and an internet connection, because Three.js, the fonts and the GPT-4 tokenizer load from CDNs. Use a server instead of double-clicking `index.html`: browsers restrict pages opened as files, so the topic picker can't fully connect to the lessons, and the physics slides show their simpler look.
 
 ## The lessons
 
