@@ -60,3 +60,6 @@ button:hover{background:var(--hot)}button:disabled{background:rgba(255,255,255,.
   section,section.wide{grid-template:"txt" auto "slot" minmax(190px,1fr) "ctl" auto / minmax(0,1fr);row-gap:10px;padding-top:18px}
   .ctl{gap:8px}.plot{height:104px}.figs b{font-size:21px}.bars>div{grid-template-columns:9em 1fr 4.6em}
 }
+/* Labels keep a dark backing over the brighter realistic places. */
+[data-look=real] .tag{background:rgba(8,10,14,.74)!important;padding:2px 8px!important;border-radius:5px!important}
+[data-look=real] .tag:empty{background:none!important}

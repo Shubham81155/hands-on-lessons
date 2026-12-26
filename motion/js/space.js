@@ -198,11 +198,11 @@
           float a = smoothstep(${(R - 5.6).toFixed(1)}, ${(R - 2.6).toFixed(1)}, l.y) * smoothstep(-13.5, -8., l.x) ;
           gl_FragColor = vec4(c, a); }`
     });
-    const G = new THREE.Group(); G.position.set(3.4, -R - 2.05, -9); G.rotation.z = -.05; g.add(G); const m = new THREE.Mesh(geo, mat); m.renderOrder = -2; G.add(m); G.map = mat.uniforms.drift;
+    const G = new THREE.Group(); G.position.set(3.4, -R - 2.05, -9); G.rotation.z = -.05; g.add(G); const m = new THREE.Mesh(geo, mat); m.renderOrder = -2; m.name = 'limb'; G.add(m); G.map = mat.uniforms.drift;
     const air = new THREE.Mesh(new THREE.PlaneGeometry(60, 12), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p; void main(){ p = position.xy + vec2(0., 26.); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0., 1.); }',
       fragmentShader: `varying vec2 p; void main(){ float h = length(p) - ${R.toFixed(1)}; float g = h < 0. ? exp(h * 3.) : exp(-h * 2.6); vec3 c = mix(vec3(.12, .32, 1.), vec3(.6, .85, 1.), exp(-abs(h) * 5.)); gl_FragColor = vec4(c * g * .95 * smoothstep(-13.5, -8., p.x) * smoothstep(${(R - 3).toFixed(1)}, ${(R - 1).toFixed(1)}, p.y), 1.); }` }));
-    air.renderOrder = -3; G.add(air);
+    air.renderOrder = -3; air.name = 'air'; G.add(air);
     const k = 420, P = new Float32Array(k * 3), C = new Float32Array(k * 3); for (let i = 0; i < k; i++) { P.set([(N() - .5) * 52, -3 + N() * 18, -13 - N() * 6], i * 3); const b = .22 + .78 * N() ** 4, w = N(); C.set([b * (w > .8 ? 1 : .88), b * .93, b * (w > .8 ? .8 : 1)], i * 3); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(P, 3)); sg.setAttribute('color', new THREE.BufferAttribute(C, 3));
     const s = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); s.frustumCulled = false; s.renderOrder = -4; g.add(s);
@@ -231,7 +231,7 @@
     const v = speed(), t = A.time; Deck.sound('thud', .3 + v * .4); Deck.award('space', v < GENTLE ? t <= QUICK ? 3 : 2 : 1); Deck.score('space', t); wave = 0;
     say(`Home in ${t.toFixed(1)} s, arriving at ${f2(v)} m/s. ` + (v >= GENTLE ? `Next, arrive slower than ${GENTLE} m/s.` : t > QUICK ? `Gentle. To be quick as well, throw something ahead of you to brake.` : 'Fast and gentle: you braked with a throw.'));
   }
-  function fetch(text) { haul.t = 0; haul.x = A.x; haul.y = A.y; haul.r = A.rot; haul.text = text; Deck.sound('whoosh', .5); say(text); }
+  function reelIn(text) { haul.t = 0; haul.x = A.x; haul.y = A.y; haul.r = A.rot; haul.text = text; Deck.sound('whoosh', .5); say(text); }
 
   const hit = e => {                                                         // 0-2 a tool, 3 the astronaut, -1 neither
     const px = 24 * view; let b = -1, q = Math.max(.34, px); tools.forEach((t, i) => { if (A.left[i]) { const d = Deck.toRay(e, t.position.x, t.position.y, t.position.z); if (d < q) { q = d; b = i; } } });
@@ -272,7 +272,7 @@
           const r = move(dt * A.clock / 4);
           if (r === 'home') arrive();
           else if (r === 'bump') { Deck.sound('thud', clamp(.3 + A.hit * .5)); A.since = Math.min(A.since, 3); say(A.ring ? `Too fast to hold on: ${f2(A.hit)} m/s. Above ${HARD} m/s you bounce off the padded ring.` : 'You bumped into the hull. The hatch is a little further along.'); }
-          else if (r === 'lost') fetch(A.bumped ? lastSay + ' A crewmate reels you in.' : A.time > 90 ? 'Too slow. A crewmate reels you in for another try.' : A.x > 4.9 ? 'You drifted away from the ship: you go opposite to the throw. A crewmate reels you in.' : A.x < HX ? 'You sailed past the hatch. A crewmate reels you in for another try.' : `Missed ${A.y > HY ? 'above' : 'below'} the hatch. A crewmate reels you in for another try.`);
+          else if (r === 'lost') reelIn(A.bumped ? lastSay + ' A crewmate reels you in.' : A.time > 90 ? 'Too slow. A crewmate reels you in for another try.' : A.x > 4.9 ? 'You drifted away from the ship: you go opposite to the throw. A crewmate reels you in.' : A.x < HX ? 'You sailed past the hatch. A crewmate reels you in for another try.' : `Missed ${A.y > HY ? 'above' : 'below'} the hatch. A crewmate reels you in for another try.`);
         }
       } else move(dt * (A.state === 'home' ? 1 : 0));
       if (revealAt >= 0 && A.state === 'fly' && !known) { revealAt += dt; if (revealAt > 1.5) { known = true; Deck.reveal('space'); } }

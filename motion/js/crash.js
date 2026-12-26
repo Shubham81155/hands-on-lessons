@@ -184,6 +184,8 @@
   // Fold the front of a car back by `a` metres.
   function crumple(c) {
     const a = c.crush / c.k; if (Math.abs(a - c.shown) < .002) return; c.shown = a; c.U.crush.value = a;
+    c.wheels.forEach(w => { w.position.x = w.home - (w.home > 0 ? a * .22 : 0); w.rotation.y = w.home > 0 ? a * .16 * Math.sign(w.position.z) : 0; });
+    if (c.real) return;                                                       // the realistic body does the same in DENT, on the graphics card
     const P = c.geo.attributes.position.array, B = BODY.base;
     for (let i = 0; i < P.length; i += 3) {
       const x = B[i], y = B[i + 1], z = B[i + 2];
@@ -195,7 +197,6 @@
       P[i + 2] = z * (1 + a * .16 * Math.sin(Math.PI * s)) + a * .13 * n * s;
     }
     c.geo.attributes.position.needsUpdate = true; c.geo.computeVertexNormals();
-    c.wheels.forEach(w => { w.position.x = w.home - (w.home > 0 ? a * .22 : 0); w.rotation.y = w.home > 0 ? a * .16 * Math.sign(w.position.z) : 0; });
   }
 
   function floor(g) {
@@ -360,5 +361,74 @@
       });
     },
     heat: () => state === 'wait' ? 0 : Math.max(Math.abs(cars[0].v), Math.abs(cars[1].v)) / 20
+  });
+
+  // --- The realistic look: real/stage.js. Models from real/source/car.py and hall.py. ---
+  const DENT = `uniform float crush, side_;
+    float st_(float a, float b, float x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); }
+    vec3 dent(vec3 b){                                                        // the same fold as crumple()
+      if (b.x < .7 || crush < .002) return b;
+      float x = b.x, y = b.y, z = b.z, a = crush, s = clamp((x - .7) / 1.4, 0., 1.);
+      float n = sin(x * 11. + z * 5. + side_) * sin(y * 13. + z * 7.), n2 = sin(z * 9. + y * 5. + side_ * 2.) * cos(x * 8. - z * 4.);
+      float hood = st_(.72, .84, y), fold = abs(fract(x * 2.6 + z * z * .4) - .5) * 2., bow = 3.14159 * clamp((x - .85) / 1.15, 0., 1.);
+      return vec3(min(x - a * pow(s, 1.25) + a * .12 * n * s, 2.1 - a + .05 * a * n2),
+        y + a * (hood * sin(bow) * (.32 + .22 * fold) + .09 * n2 * s - .1 * s * s * (1. - hood)), z * (1. + a * .16 * sin(3.14159 * s)) + a * .13 * n * s);
+    }`;
+  function bends(m, U, frag) {
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 band; varying vec4 q;\n' + DENT)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          if (crush > .002 && position.x > .69) { vec3 t = normalize(cross(objectNormal, abs(objectNormal.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b = cross(objectNormal, t), o = dent(position);
+            objectNormal = normalize(cross(dent(position + t * .012) - o, dent(position + b * .012) - o)); }`)
+        .replace('#include <begin_vertex>', 'vec3 transformed = dent(position); q = vec4(uv.x, 1. - uv.y, band.x, 1. - band.y);');
+      if (frag) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; uniform float crush; uniform sampler2D label;').replace('#include <color_fragment>', '#include <color_fragment>\n' + frag);
+    };
+    m.customProgramCacheKey = () => 'dent' + (frag || ''); return m;
+  }
+  const DECALS = `if (q.w < 1. && q.w > 0.) {
+      float w = fwidth(q.x) + fwidth(q.y) + 1e-5, k, ch; vec3 Y = vec3(1., .6, .01), K = vec3(.006);
+      vec2 e = abs(q.xy - vec2(.03, .35)) - vec2(.76, .058); k = 1. - smoothstep(-w, w, max(e.x, e.y)); ch = step(.5, fract((floor(q.x / .058) + floor((q.y - .292) / .058)) * .5)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(K, Y, ch), k);
+      vec2 d = q.xy - vec2(1., .8), d2 = q.xy - vec2(-1.27, .84); if (abs(d2.x) < .2) d = d2; float l = length(d) - .1; k = 1. - smoothstep(-w, w, l - .008);
+      diffuseColor.rgb = mix(diffuseColor.rgb, l > -.004 ? K : mix(K, Y, step(0., d.x * d.y)), k);
+      vec2 t = vec2((q.z > 0. ? q.x + .85 : .55 - q.x) / 1.4, (q.y - .46) / .3);
+      if (t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.) { vec4 L = texture2D(label, t); diffuseColor.rgb = mix(diffuseColor.rgb, L.rgb * L.rgb * 1.7, L.a); }
+    }`;
+  const CRACKS = `if (crush > .1 && q.x > .3 && q.w > 2.) { vec2 p = vec2(q.x * 1.6, q.z) * 4.5, i = floor(p), f = fract(p); float a = 9., b = 9.;
+      for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), h = i + g; float d = length(g + fract(sin(vec2(dot(h, vec2(127.1, 311.7)), dot(h, vec2(269.5, 183.3)))) * 43758.5) - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+      float c = smoothstep(.12, .4, crush) * (.25 + .75 * (1. - smoothstep(0., .06, b - a))); diffuseColor = mix(diffuseColor, vec4(.8, .85, .88, .95), c); }`;
+  Deck.real?.('crash', { floor: -1.42,
+    sky: 'hangar.hdr', turn: 1.2, level: 1.5, exposure: 1, tint: .2, focus: [1.7, 5], swing: .16, blur: .018,
+    sun: { at: [-7, 15, 9], color: 0xeaf1ff, k: 3, reach: 11 },
+    models: { car: 'car.glb', hall: 'hall.glb' }, maps: { concrete: ['concrete.jpg', 'concrete-n.jpg', 'concrete-arm.jpg'] },
+    set(place, { got, maps, mat }) {
+      const M = {
+        concrete: mat({ ...maps.concrete, color: 0xc4c6c9, roughness: .75 }), clad: mat({ color: 0x55606c, metalness: .5, roughness: .5 }), yellow: mat({ color: 0xe9b91c, roughness: .6 }), black: mat({ color: 0x17181a, roughness: .7 }),
+        frame: mat({ color: 0x24282e, roughness: .5 }), window: mat({ color: 0x0c1218, roughness: .2, emissive: 0x7fb0c8, emissiveIntensity: .5 }), person: mat({ color: 0x31465f, roughness: 1 }), person2: mat({ color: 0xd8dde3, roughness: 1 }), person3: mat({ color: 0xd06a2a, roughness: 1 }), skin: mat({ color: 0xb98a6c, roughness: .8 }), steel: mat({ color: 0x9a3f22, roughness: .55, metalness: .2 })
+      };
+      got.hall.traverse(o => { if (o.isMesh) { o.material = M[o.material.name] || o.material; o.receiveShadow = true; } }); place.add(got.hall);
+    },
+    dress(g, { got, mat }) {
+      const P = THREE.MeshPhysicalMaterial, chrome = { color: 0xe8ebef, metalness: 1, roughness: .12 }, dark = { color: 0x141517, roughness: .65 };
+      const W = { tyre: mat({ color: 0x1b1c1e, roughness: .82 }), alloy: mat({ color: 0xc9cdd3, metalness: 1, roughness: .26 }), disc: mat({ color: 0x85898f, metalness: 1, roughness: .42 }), trim: mat({ color: 0x0c0c0e, roughness: .9 }), chrome: mat(chrome) };
+      const body = got.car.getObjectByName('body'), wheel = got.car.getObjectByName('wheel');
+      wheel.traverse(o => { if (o.isMesh) { o.material = W[o.material.name] || W.trim; o.castShadow = o.receiveShadow = true; } });
+      body.traverse(o => { if (o.isMesh) o.geometry.setAttribute('band', o.geometry.attributes.uv1); });
+      cars.forEach((c, i) => {
+        const U = { ...c.U, side_: { value: c.dir }, label: { value: c.label } }, coat = i ? { color: 0xe6efff, metalness: 0, roughness: .42 } : { color: 0x1a5cf0, metalness: .35, roughness: .34 };
+        const paintwork = { ...coat, clearcoat: 1, clearcoatRoughness: .035, side: THREE.DoubleSide };
+        const M = {
+          paint: bends(mat(paintwork, P), U, DECALS), shell: bends(mat(paintwork, P), U), glass: bends(mat({ color: 0x0d1216, roughness: .04, transparent: true, opacity: .62, clearcoat: 1, clearcoatRoughness: .02 }, P), U, CRACKS),
+          trim: bends(mat(dark), U), gap: bends(mat({ color: 0x050506, roughness: 1 }), U), under: bends(mat({ color: 0x0a0a0b, roughness: 1, side: THREE.DoubleSide }), U), grille: bends(mat({ color: 0x0b0c0d, roughness: .6 }), U), cloth: bends(mat({ color: 0x2e3138, roughness: 1 }), U),
+          chrome: bends(mat(chrome), U), bowl: bends(mat({ ...chrome, emissive: 0xeaf2ff, emissiveIntensity: .35 }), U), lens: bends(mat({ color: 0xffffff, roughness: .03, transparent: true, opacity: .16, clearcoat: 1 }, P), U), tail: bends(mat({ color: 0xa30a08, roughness: .12, emissive: 0xff1408, emissiveIntensity: .35, clearcoat: 1 }, P), U)
+        };
+        const depth = bends(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U), b = body.clone();
+        c.tilt.children.forEach(o => { o.visible = false; });
+        b.traverse(o => { if (!o.isMesh) return; o.material = M[o.material.name] || M.trim; o.frustumCulled = false; o.receiveShadow = true; o.castShadow = !o.material.transparent; o.customDepthMaterial = depth; if (o.material.transparent) o.renderOrder = 2; });
+        c.tilt.add(b); c.wheels.forEach(w => { w.children.forEach(o => { o.visible = false; }); w.add(wheel.clone()); });
+        c.real = true; c.shown = -1; c.lamps = M.bowl;
+      });
+    },
+    tick() { for (const c of cars) if (c.lamps) c.lamps.emissiveIntensity = .35 * (1 - .8 * smooth(.1, .3, c.crush)); }
   });
 }

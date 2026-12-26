@@ -79,6 +79,7 @@ motion/               Physics lesson: index.html, style.css, js/
   map-source/         Source used to draw the planet maps
 fibonacci/            Story lesson in a single index.html
 tokenization/         Story lesson in a single index.html
+real/                 Realistic look: loader, models, textures, skies, Blender scripts
 docs/                 Screenshots and design notes
 ```
 
@@ -91,9 +92,16 @@ It is plain HTML, CSS and JavaScript with [Three.js](https://threejs.org/). The 
 | `core.js` | Engine: rendering, slide navigation, sliders and plots |
 | `game.js` | Stars, guesses, best scores and sound |
 | `places.js`, `scenery.js` | The backdrop behind each scene |
+| `looks.js` | Which realistic place each slide stands in |
 | `props.js` | Shared parts such as fire, metal and glass |
 | Other files | The experiments, usually one per slide |
 
 To add a slide, add a `<section>` with its id to the lesson's `index.html`, register the experiment with `Deck.scene({...})` in a new script, and add the id to `DECKS` in the root `index.html`. The comment at the top of `core.js` lists every scene option.
+
+### The realistic look
+
+All 26 physics slides use real materials, photographed surfaces and light, and soft focus. The place around each one, and some of the main objects, are Blender models. A slide starts with its simple look and changes over once its files arrive. If they fail to load, the simple look stays and everything still works. Slow computers get a lighter version; add `?level=1`, `2` or `3` to a lesson's address to try one.
+
+To give a new slide this look, add a `Deck.room(id, 'workshop', { floor: -3 })` line to the lesson's `js/looks.js`. The rooms and places are listed in [real/rooms.js](real/rooms.js). For a slide with its own models, call `Deck.real(id, {...})` instead, as `cooker.js` does. The comment at the top of [real/stage.js](real/stage.js) lists the options. The Blender scripts are in `real/source/`, and the downloads they start from are listed in [real/CREDITS.md](real/CREDITS.md).
 
 Each lesson keeps its own copy of the shared files. `game.js` and `places.js` are identical in both, so change them together.

@@ -72,7 +72,8 @@ Deck.kit = (() => {
   const KEYS = Object.keys(PARTS), NIGHT = 15;                                          // seconds of screen time for the night
   const own = { loft: false, wall: false, glass: false, door: false };
   let s = evening(), state = 'eve', cam = false, seen = 0, trace = [], said = '', items = {}, fit = {}, held = null, fire, snow, stoveGlow, hands = [], pellets, roofSnow, gaps, warm = [], flame = 0, tapped = '';
-  const camU = { value: 0 }, hv = {};
+  const camU = { value: 0 }, realU = { value: 0 }, hv = {};
+  let real = false;
   const spent = () => KEYS.reduce((a, k) => a + (own[k] ? PARTS[k].cost : 0), 0);
   const say = x => { if (x !== said) $('h-say').textContent = said = x; };
   const deg = (v, d = 0) => (v.toFixed(d) + ' °C').replace('-', '−'), watts = w => (Math.round(w / 10) * 10).toLocaleString('en-US') + ' W';
@@ -82,11 +83,12 @@ Deck.kit = (() => {
   function ir(m, key) {
     const h = hv[key] ??= { value: .1 };
     m.onBeforeCompile = sh => {
-      sh.uniforms.cam = camU; sh.uniforms.hv = h;
-      sh.fragmentShader = 'uniform float cam, hv;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      sh.uniforms.cam = camU; sh.uniforms.hv = h; sh.uniforms.real = realU;
+      sh.fragmentShader = 'uniform float cam, hv, real;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
         vec3 q = mix(vec3(.05,.04,.26), vec3(.42,.05,.52), smoothstep(0., .32, hv)); q = mix(q, vec3(.93,.25,.2), smoothstep(.3, .56, hv));
         q = mix(q, vec3(1.,.75,.12), smoothstep(.54, .8, hv)); q = mix(q, vec3(1.,.98,.8), smoothstep(.78, 1., hv));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, q * (.72 + .5 * min(1., dot(gl_FragColor.rgb, vec3(.4)))), cam);`);
+        float lum = dot(gl_FragColor.rgb, vec3(.4)); q *= .72 + .5 * min(1., mix(lum, sqrt(lum), real));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(q, q * q * 1.1, real), cam);`);
     };
     return m;
   }
@@ -143,8 +145,8 @@ Deck.kit = (() => {
     B.add(mEarth, garden, 0, 0, .5).add(mSnow, crust, 0, 0, .5);
     for (let i = 0; i < 6; i++) B.add(mStone, new THREE.CylinderGeometry(.42, .44, .1, 9), -3.55 + Math.sin(i * 1.7) * .16, .1, 3.35 + i * .52, 0, i, 0);
     for (const [x, z, h] of [[-5.75, -1.9, 1], [5.95, -1.7, .85], [-5.95, 1.7, .55]]) {     // pines carrying snow
-      B.add(ir(mat(0x4a3020), 'out'), rod(.13 * h, .9 * h, 10), x, .45 * h, z);
-      const pine = ir(mat(0x1f4a38, { roughness: .9 }), 'out');
+      B.add(ir(mat(0x4a3020, { name: 'pine' }), 'out'), rod(.13 * h, .9 * h, 10), x, .45 * h, z);
+      const pine = ir(mat(0x1f4a38, { name: 'pine', roughness: .9 }), 'out');
       for (let i = 0; i < 4; i++) { B.add(pine, new THREE.ConeGeometry((1.05 - i * .21) * h, 1.25 * h, 11), x, (1.25 + i * .72) * h, z, 0, i, .02); B.add(mSnow, new THREE.ConeGeometry((.78 - i * .17) * h, .82 * h, 11), x, (1.5 + i * .72) * h, z, 0, i + .3, .03); }
     }
     for (let i = 0; i < 5; i++) { const x = -6.3 + i * .42, z = 2.9 + i * .44; B.add(mPost, rbox(.12, .85, .12, .03), x, .45, z); B.add(mSnow, ball(.09, 1, .6, 1), x, .9, z); if (i < 4) for (const y of [.35, .65]) B.add(mPost, rbox(.64, .08, .05, .02), x + .21, y, z + .22, 0, -.81, 0); }
@@ -269,7 +271,8 @@ Deck.kit = (() => {
     const spill = tex(64, 64, (c, w, h) => { const q = c.createRadialGradient(32, 26, 2, 32, 32, 32); q.addColorStop(0, 'rgba(255,190,90,.75)'); q.addColorStop(1, 'rgba(255,150,60,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); });
     const mSpill = new THREE.MeshBasicMaterial({ map: spill, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .7 });
     for (const [x, z, w, d] of [[-1.7, 3.5, 2.2, 1.7], [DOOR.x, 3.5, 1.7, 1.5], [2, 3.4, 5, 1.8], [5.5, -.3, 1.8, 2.2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mSpill); m.rotation.x = -Math.PI / 2; m.position.set(x, .14, z); m.renderOrder = 1; g.add(m); }
-    B.build(g);
+    Object.entries({ mBrick, mChim, mSnow, mEarth, mStone, mFloor, mLounge, mBed, mPlaster, mWood, mDark, mFrame, mGlow, mNight, mPost, mDoor, mNew, mTile, mRoof, mTop, mWool, mFoam, brass, iron, steel, lantern, shade, sofa, cream, teal, cat, pale, sheet, quilt }).forEach(([k, m]) => { m.name = k; });   // names used by the realistic look
+    B.build(g).name = 'fixed'; tiles.name = 'tiles'; Deck.house = { mTop };
 
     // The delivery: four things to fit, lying in the snow
     const item = (k, x, fn) => { const q = new THREE.Group(), b = new Batch(); fn(b); b.build(q); q.home = V3(x, .16, 4.1); q.position.copy(q.home); g.add(q); items[k] = q; q.k = 0; };
@@ -394,11 +397,83 @@ Deck.kit = (() => {
       if (dt && N() < dt * 2.4 * flame) fire.emit(2, H.x + (N() - .5) * .3, H.y + .2, H.z, .025, .5, 0, .8, 0);
       for (let i = Deck.some(dt * 7 * flame); i--;) fire.emit(4, P.x + (N() < .5 ? -.24 : .24), P.y, P.z, .16, 1.7, .3 + N() * .3, .6 + N() * .3, 0);
       fire.step(dt, t); if (flame > .1) Deck.hum('fire', .12 + .2 * flame);
-      stoveGlow.material.color.setRGB(.06 + .62 * flame, .02 + .2 * flame, .02 + .03 * flame);
+      Deck.shown(stoveGlow.material.color, .06 + .62 * flame, .02 + .2 * flame, .02 + .03 * flame, real);
       pellets.scale.y = Math.max(.02, 1.2 * s.fuel / FUEL); pellets.visible = s.fuel > 0;
       hands[0].rotation.z = -(20 + s.h) / 12 * 2 * Math.PI; hands[1].rotation.z = -(s.h % 1) * 2 * Math.PI;
       snow.material.uniforms.t.value = t; snow.material.uniforms.h.value = Deck.renderer.domElement.height;
       chart();
     }
+  });
+
+  // --- The realistic look: real/stage.js. Models from real/source/house.py, street.py and fir.py. ---
+  // Snow on the roof has real thickness. It thins where heat gets out, at the same threshold as before.
+  function drifts(m, cover) {
+    const was = m.onBeforeCompile;
+    m.onBeforeCompile = (q, r) => {
+      was.call(m, q, r); q.uniforms.cover = cover; q.uniforms.thr = { get value() { return roofSnow.mat.alphaTest; } };
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D cover; uniform float thr; varying float deep;\nfloat lie(vec2 u){ return smoothstep(thr - .02, thr + .3, texture2D(cover, u * .35).g) * .2; }')
+        .replace('#include <beginnormal_vertex>', 'float d0 = lie(uv); vec3 objectNormal = normalize(vec3(d0 - lie(uv + vec2(.05, 0.)), d0 - lie(uv + vec2(0., .05)), .05));')
+        .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.z += d0; deep = d0;');
+      q.fragmentShader = 'varying float deep;\n' + q.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (deep < .012) discard;');
+    };
+    m.customProgramCacheKey = () => 'drifts'; return m;
+  }
+  const frost = (m, k) => { const was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was.call(m, q, r); q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>', `float up = transformDirectionByInverseViewMatrix(normal, viewMatrix).y; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .78, .88), smoothstep(${k}, ${k} + .3, up));\n#include <lights_physical_fragment>`); }; m.customProgramCacheKey = () => 'frost' + k; return m; };
+  const paintSky = () => tex(1024, 512, (c, w, h) => {
+    const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#050b1c'); q.addColorStop(.6, '#142a52'); q.addColorStop(1, '#3d5a88'); c.fillStyle = q; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(220,232,255,${N() * .8})`; const z = N() * 1.3; c.fillRect(N() * w, N() * h * .7, z, z); }
+    const m = c.createRadialGradient(330, 150, 0, 330, 150, 120); m.addColorStop(0, 'rgba(235,242,255,1)'); m.addColorStop(.13, 'rgba(225,235,255,1)'); m.addColorStop(.16, 'rgba(150,180,235,.4)'); m.addColorStop(1, 'rgba(120,150,210,0)'); c.fillStyle = m; c.fillRect(200, 20, 260, 260);
+  });
+  const rooms = [];
+  Deck.real?.('house', {
+    sky: 'snowfield.hdr', turn: 2.6, level: .26, exposure: 1.55, tint: .2, focus: [5, 15], swing: .1, lamp: 7, blur: .016,
+    sun: { at: [-11, 14, 6], color: 0xaec8ff, k: 1.15 },
+    models: { house: 'house.glb', street: 'street.glb', fir: 'fir.glb' },
+    maps: { brick: ['brick.jpg', 'brick-n.jpg', 'brick-arm.jpg'], boards: ['boards.jpg', 'boards-n.jpg', 'boards-arm.jpg'], plaster: [null, 'plaster-n.jpg'], snow: [null, 'snow-n.jpg'], stone: ['concrete.jpg', 'concrete-n.jpg'], oak: ['oak.jpg', 'oak-n.jpg', 'oak-arm.jpg'], shade: [null, null, 'house-ao.jpg'], fir: ['fir.png'] },
+    set(place, { got, maps, mat: M }) {
+      const own = {
+        snow: ir(M({ ...maps.snow, color: 0xdfe8f6, roughness: .9 }), 'out'), wall: M({ color: 0x4a3a3a, roughness: .9 }), dark: M({ color: 0x10141d, roughness: .3 }),
+        lit: M({ color: 0x20150a, emissive: 0xffb45a, emissiveIntensity: 1.5 }), frame: M({ color: 0x9aa3b2, roughness: .6 })
+      };
+      const street = got.street; street.position.y = OY;
+      street.traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.material = own[n] || o.material; o.receiveShadow = true; if (/bulb|glass/.test(n)) o.material = own.lamp ??= M({ color: 0x2a1c0c, emissive: 0xffc070, emissiveIntensity: 3 }); });
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 62), new THREE.MeshBasicMaterial({ map: paintSky() })); sky.material.map.colorSpace = THREE.SRGBColorSpace; sky.position.set(-6, 20, -46); place.add(street, sky);
+      const needles = got.fir.children, tree = (x, z, h, i, to = street) => { const t = needles[i % needles.length].clone(); t.position.set(x, -.1, z); t.scale.multiplyScalar(h); t.rotation.y = i * 2.1; to.add(t); return t; };
+      const fir = () => frost(ir(M({ map: maps.fir.map, color: 0xc4e0c8, alphaTest: .25, side: THREE.DoubleSide, roughness: .9 }), 'out'), '.45'), trunk = M({ color: 0x3a2618, roughness: 1 }), far = fir(), close = fir();
+      got.fir.traverse(o => { if (o.isMesh) o.material = o.material.name === 'fir' ? far : trunk; });
+      [[-17, -9, 3.6], [-14.5, -11, 2.8], [16, -9.5, 3.4], [18.5, -11.5, 4], [7.5, -15, 3], [-6.5, -15.5, 3.2]].forEach(([x, z, h], i) => tree(x, z, h, i));
+      got.near = new THREE.Group(); [[-5.75, -1.9, 2.5], [5.95, -1.7, 2.1], [-5.95, 1.7, 1.5]].forEach(([x, z, h], i) => tree(x, z, h, i + 1, got.near).traverse(o => { if (o.isMesh) { if (o.material === far) o.material = close; else o.material = M({ color: 0x3a2618, roughness: 1 }); o.castShadow = o.receiveShadow = true; } }));
+    },
+    dress(g, { got, maps, mat: M }) {
+      real = true; realU.value = 1; const m = g.children[0], P = THREE.MeshPhysicalMaterial, ao = maps.shade.aoMap, old = {}; ao.channel = 1;
+      for (const [k, n] of [['brick', .42], ['boards', .55], ['plaster', .5], ['stone', .5], ['oak', .5], ['snow', .6]]) for (const t of Object.values(maps[k])) t?.repeat.setScalar(n);
+      m.traverse(o => { if (o.isMesh && o.material.name) old[o.material.name] = o.material; });
+      const inn = (o, k = .1, Kind) => { const q = ir(M({ emissive: o.color, emissiveIntensity: k, roughness: .8, ...o }, Kind), 'in'); warm.push([q, k]); return q; }, cloth = color => inn({ color, roughness: 1, sheen: .6, sheenRoughness: .5 }, .07, P);
+      const tones = tex(256, 1, (c, w) => { for (let x = 0; x < w; x++) { const k = N(), d = N() < .12 ? .62 : 1; c.fillStyle = `rgb(${(168 + k * 50) * d},${(78 + k * 34) * d},${(52 + k * 22) * d})`; c.fillRect(x, 0, 1, 1); } }); tones.colorSpace = THREE.SRGBColorSpace; tones.magFilter = tones.minFilter = THREE.NearestFilter;
+      const snowy = { ...maps.snow, color: 0xe6edf8, roughness: .85 };
+      const X_ = {
+        mBrick: ir(M({ ...maps.brick, color: 0xe6c4b8 }), 'wall'), mChim: ir(M({ ...maps.brick, color: 0xe6c4b8 }), 'chim'), mStone: ir(M({ normalMap: maps.stone.normalMap, color: 0xa4abb8, roughness: .9 }), 'out'), mSnow: ir(M(snowy), 'out'), mPost: ir(M({ color: 0xcfd6e2, roughness: .7 }), 'out'),
+        mTile: ir(M({ map: tones, roughness: .78 }), 'loft'), mRoof: ir(M({ color: 0x8a4a34, roughness: .8 }), 'loft'),
+        mFloor: inn({ ...maps.boards, color: 0xffffff }, .02), mPlaster: inn({ ...maps.plaster, color: 0xe9dcc6 }, .09), mWood: inn({ ...maps.oak, color: 0xa86f48 }, .02), mDark: inn({ color: 0x33251d }, .03),
+        mFrame: ir(M({ color: 0xeef0f3, roughness: .45 }), 'frame'), mDoor: ir(M({ color: 0x1a5846, roughness: .3, clearcoat: .7, clearcoatRoughness: .15 }, P), 'door'),
+        brass: M({ color: 0xe0aa4c, metalness: 1, roughness: .24 }), steel: M({ color: 0xc9ccd2, metalness: 1, roughness: .28 }), iron: ir(M({ color: 0x2b2b2e, metalness: .7, roughness: .55 }), 'hot'),
+        lantern: M({ color: 0xffe2a0, emissive: 0xffc070, emissiveIntensity: 4 }), shade: M({ color: 0xffe0a0, emissive: 0xffbf70, emissiveIntensity: 2.2, side: THREE.DoubleSide }),
+        sofa: cloth(0xb5552f), cream: cloth(0xf0dfb8), teal: cloth(0x2f7f86), cat: cloth(0xd98a3a), pale: cloth(0xf7e6cc), sheet: cloth(0xf3ead9), quilt: cloth(0x3d6f9a)
+      };
+      for (const k of ['mGlow', 'mNight', 'mLounge', 'mBed']) X_[k] = old[k];
+      m.traverse(o => { if (o.isMesh && (X_[o.material.name] || ['mEarth', 'pine', 'mTop'].includes(o.material.name)) && o.material.name !== 'mNew') { let q = o, moves = false; for (; q && q !== m; q = q.parent) moves ||= Object.values(items).includes(q) || Object.values(fit).includes(q); if (!moves) o.visible = false; } });
+      m.traverse(o => { if (o.isMesh && ['mWool', 'mFoam'].includes(o.material.name)) o.material.emissiveIntensity = .1; });
+      got.house.traverse(o => {
+        if (!o.isMesh) return; const n = o.material.name; o.material = X_[n] || o.material; o.castShadow = !['mGlow', 'mNight'].includes(n); o.receiveShadow = true;
+        if (o.geometry.attributes.uv1 && !['mGlow', 'mNight', 'mSnow', 'mTile', 'mStone'].includes(n)) { o.material.aoMap = ao; o.material.needsUpdate = true; }
+      });
+      m.add(got.house, got.near);
+      const top = drifts(ir(M({ color: 0xe6edf8, roughness: .85 }), 'top'), { value: old.mTop.alphaMap }), done = new Set();
+      for (const o of [...roofSnow.children]) { const key = o.rotation.x.toFixed(2); if (done.has(key)) continue; done.add(key);
+        const w = o.scale.x, h = o.scale.y, q = new THREE.PlaneGeometry(1, 1, Math.round(w * 13), Math.round(h * 13)), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w, u.getY(i) * h);
+        const e = new THREE.Mesh(q, top); e.position.copy(o.position); e.position.y -= .06; e.rotation.copy(o.rotation); e.scale.copy(o.scale); e.receiveShadow = true; roofSnow.add(e); }
+      for (const [x, y, z, k] of [[3.75, 1.85, -.35, 2.6], [2.35, 3.95, -1.35, 1.8], [-2, 1.7, 0, 1.2], [DOOR.x + .85, 2.0, Z + .5, 1.1]]) { const l = new THREE.PointLight(0xffb066, 0, 0, 2); l.color.convertSRGBToLinear(); l.position.set(x, y, z); l.k = k; m.add(l); rooms.push(l); }
+    },
+    tick(L, dt, t, tall) { const k = L.g.scale.x, cosy = clamp((s.T - 6) / 14, .25, 1); for (const l of rooms) { l.intensity = l.k * k * k * cosy * (1 - .8 * camU.value); l.distance = 5 * k; } snow.material.uniforms.h.value = tall; }
   });
 }

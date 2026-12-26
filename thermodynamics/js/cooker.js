@@ -34,7 +34,7 @@
 
   // --- The kitchen. The hob's grate is y = 0. ---
   const YAW = .3, R = 2.5, DROP = -.55, VX = 0, VY = 4.0, KX = 0, KY = -2.45, KZ = 3.62;
-  let fire, burner, valve, discs = [], cap, needle, plug, knob, water, skin, wave, spuds, bubbles, clock, clockTex, clockText = '', flame, weight, turning = null, was = '', shown = '', soon = 0, rattle = 0, plugY = 0, hiss = 0;
+  let fire, burner, valve, discs = [], cap, needle, plug, knob, water, skin, wave, spuds, bubbles, clock, clockTex, clockText = '', flame, weight, turning = null, was = '', shown = '', soon = 0, rattle = 0, plugY = 0, hiss = 0, real = false;
   const bub = Array.from({ length: 70 }, () => ({ x: 0, y: 9, z: 0, r: .05, v: 1 })), M = new Float32Array(16); M[15] = 1;
 
   function canvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
@@ -51,6 +51,7 @@
   function build(g) {
     const steel = new THREE.MeshStandardMaterial({ color: 0xf1f3f6, metalness: .8, roughness: .24, envMap: Deck.env, envMapIntensity: 1.55 }), satin = metal(0xc6cacf, .32), dark = metal(0x4a484a, .5), brass = metal(0xe0aa4c, .22), copper = metal(0xd97a4a, .25);
     const black = paint(0x17181b, .38), cream = paint(0xe6dcc4, .3), red = paint(0xc32a1c, .4);
+    Object.entries({ steel, satin, dark, brass, copper, black, cream, red }).forEach(([k, m]) => { m.name = k; });        // names used by the realistic look
     const lathe = (pts, a = 0, b = Math.PI * 2, seg = 96) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg, a, b);
     const shape = pts => new THREE.Shape(pts.map(p => new THREE.Vector2(...p)));
     const slab = (s, d, b = .05) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 24 });
@@ -144,6 +145,7 @@
     spuds = new THREE.MeshStandardMaterial({ map: speck, roughness: .62, envMap: Deck.env, envMapIntensity: .35 });
     [[-1.35, .72, .7, .4], [.1, .7, 1.3, 1.7], [1.45, .74, .5, 2.6], [-.5, .7, -.7, .9], [1.0, .72, -1.0, 3.6], [-.72, 1.42, .55, 2.2], [.72, 1.46, .35, .2], [0, 1.4, -1.1, 1.1]].forEach(([x, y, z, a], i) => { const m = part(g, geo, spuds, x, y, z); m.rotation.set(a * .4, a, i * .5); m.scale.setScalar(.86 + (i * 7 % 5) * .05); });
     bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: .05, envMap: Deck.env, envMapIntensity: 1.4, transparent: true, opacity: .62, depthWrite: false }), bub.length); bubbles.frustumCulled = false; bubbles.renderOrder = 1; g.add(bubbles);
+    Object.entries({ valve, knob, needle, cap, plug, burner, dial, front }).forEach(([k, o]) => { o.name = k; }); discs.forEach(d => { d.name = 'disc'; }); spuds.name = 'spud'; plate2.name = 'face';
     fire = new Deck.Fire(g, 420);
   }
 
@@ -225,7 +227,7 @@
       bubbles.instanceMatrix.needsUpdate = true;
       water.scale.y = level - .26; water.position.y = (level + .26) / 2; skin.position.y = level;
       wave.uniforms.t.value = t; wave.uniforms.k.value = lerp(wave.uniforms.k.value, clamp(boil * .8), .1);
-      const c = S.cooked, burnt = S.end === 'dry' ? .3 : 1; spuds.color.setRGB(lerp(.80, 1, c) * burnt, lerp(.62, .70, c) * burnt, lerp(.36, .20, c) * burnt);
+      const c = S.cooked, burnt = S.end === 'dry' ? .3 : 1; Deck.shown(spuds.color, lerp(.80, 1, c) * burnt, lerp(.62, .70, c) * burnt, lerp(.36, .20, c) * burnt, real);
       // Valve, plug, gauge, knob
       const lift = S.held ? S.lift * .75 : clamp(boil * .13, 0, .16), n = Math.round(S.weight / 15);
       rattle += dt * (18 + boil * 26);
@@ -247,5 +249,42 @@
       soon -= dt; if (soon <= 0 || S.end !== shown) { soon = .1; shown = S.end; readout(); }
     },
     heat: () => .12 + .75 * clamp((S.T - 20) / 115)
+  });
+
+  // --- The realistic look: real/stage.js. Models from real/source/cooker.py and kitchen.py. ---
+  Deck.real?.('cooker', {
+    sky: 'studio.hdr', turn: 2.2, level: .75, exposure: 1, tint: .25, focus: [2.6, 6.2], swing: .1,
+    sun: { at: [-9, 13, 10], color: 0xfff0dc, k: 2.6 },
+    models: { cooker: 'cooker.glb', kitchen: 'kitchen.glb' },
+    maps: { oak: ['oak.jpg', 'oak-n.jpg', 'oak-arm.jpg'], tile: ['tiles.jpg', 'tiles-n.jpg', 'tiles-arm.jpg'], shade: [null, null, 'cooker-ao.jpg'] },
+    set(place, { got, maps, mat }) {
+      for (const t of Object.values(maps.tile)) t.repeat.setScalar(.42);
+      const M = {
+        oak: mat({ ...maps.oak, roughness: .8 }), tile: mat({ ...maps.tile, color: 0x9fc4d2, roughness: .5 }), iron: mat({ color: 0x2a2b2e, metalness: .8, roughness: .5 }),
+        glass: mat({ color: 0xffffff, transparent: true, opacity: .16, roughness: .05, depthWrite: false }), cloth: mat({ color: 0xb8553a, roughness: 1 }),
+        lentil: mat({ color: 0xa8481e, roughness: .9 }), pasta: mat({ color: 0xe0b45a, roughness: .8 }), rice: mat({ color: 0xe9e0cc, roughness: .9 }), bean: mat({ color: 0x5d2a22, roughness: .6 })
+      };
+      got.kitchen.traverse(o => { if (o.isMesh) { o.material = M[o.material.name] || o.material; o.receiveShadow = true; o.castShadow = o.material !== M.glass && o.material !== M.tile; } });
+      place.add(got.kitchen);
+    },
+    dress(g, { got, maps, mat }) {
+      real = true; const s = g.children[0], P = THREE.MeshPhysicalMaterial, ao = maps.shade.aoMap; ao.channel = 1;
+      const M = {
+        steel: mat({ color: 0xe9ebee, metalness: 1, roughness: .17 }), satin: mat({ color: 0xd2d5d9, metalness: 1, roughness: .34 }), dark: mat({ color: 0x3b3a3c, metalness: .7, roughness: .62 }),
+        brass: mat({ color: 0xe3b25a, metalness: 1, roughness: .2 }), copper: mat({ color: 0xe08a5c, metalness: 1, roughness: .2 }),
+        black: mat({ color: 0x18181a, roughness: .52, clearcoat: .12, clearcoatRoughness: .4 }, P), cream: mat({ color: 0xf0e6d0, roughness: .24, clearcoat: 1, clearcoatRoughness: .06 }, P), red: mat({ color: 0xc8261a, roughness: .3, clearcoat: .6 }, P)
+      };
+      const inside = (o, names) => { for (; o; o = o.parent) if (names.includes(o.name)) return true; return false; };
+      s.traverse(o => {
+        if (!o.isMesh) return; const m = M[o.material.name];
+        if (inside(o, ['valve', 'knob', 'needle', 'plug'])) { if (m) o.material = m; } else if (m || inside(o, ['burner'])) o.visible = false;
+      });
+      for (const k in M) { const m = M[k + '+'] = M[k].clone(); m.userData.real = true; m.aoMap = ao; m.aoMapIntensity = 1; }
+      M['x+'] = M['dark+'];
+      got.cooker.traverse(o => { if (o.isMesh) { o.material = M[o.material.name + '+'] || M['dark+']; o.castShadow = o.receiveShadow = true; } }); s.add(got.cooker);
+      const pane = mat({ color: 0xffffff, transparent: true, opacity: .1, roughness: .02, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }, P);
+      spuds.bumpMap = spuds.map; spuds.bumpScale = 1.6; spuds.roughness = .78;
+      s.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.geometry.type !== 'CircleGeometry' && o !== fire.mesh) o.material = pane; });
+    }
   });
 }

@@ -219,24 +219,28 @@
 
 <p id="fail" hidden>The 3D scenes could not start in this browser. The text and figures still work.</p>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
-<script src="js/core.js"></script>
-<script src="js/places.js"></script>
-<script src="js/scenery.js"></script>
-<script src="js/game.js"></script>
-<script src="js/props.js"></script>
-<script src="js/wall.js"></script>
-<script src="js/coast.js"></script>
-<script src="js/cloth.js"></script>
-<script src="js/sled.js"></script>
-<script src="js/rocket.js"></script>
-<script src="js/cradle.js"></script>
-<script src="js/crash.js"></script>
-<script src="js/orbit.js"></script>
-<script src="js/lift.js"></script>
-<script src="js/bend.js"></script>
-<script src="js/space.js"></script>
-<script src="js/mission.js"></script>
-<script>Deck.start()</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="module" src="../real/three.js"></script>
+<script defer src="js/core.js"></script>
+<script defer src="../real/stage.js"></script>
+<script defer src="../real/rooms.js"></script>
+<script defer src="js/places.js"></script>
+<script defer src="js/scenery.js"></script>
+<script defer src="js/game.js"></script>
+<script defer src="js/props.js"></script>
+<script defer src="js/wall.js"></script>
+<script defer src="js/coast.js"></script>
+<script defer src="js/cloth.js"></script>
+<script defer src="js/sled.js"></script>
+<script defer src="js/rocket.js"></script>
+<script defer src="js/cradle.js"></script>
+<script defer src="js/crash.js"></script>
+<script defer src="js/orbit.js"></script>
+<script defer src="js/lift.js"></script>
+<script defer src="js/bend.js"></script>
+<script defer src="js/space.js"></script>
+<script defer src="js/mission.js"></script>
+<script defer src="js/looks.js"></script>
+<script type="module">Deck.start()</script>
 </body>
 </html>

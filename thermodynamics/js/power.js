@@ -302,7 +302,7 @@
           c+=.25*(1.-k)*vec3(1.,.6,.3)*exp(-14.*distance(u*vec2(2.2,1.),vec2(1.5,.3)));
           vec2 g=u*vec2(150.,46.),i=floor(g);float s=step(.982,h(i))*smoothstep(.22,.0,length(fract(g)-.5));c+=s*smoothstep(.45,.8,u.y)*(.35+.65*k)*(.7+.3*sin(t*2.+i.x));
           c=mix(c,mix(vec3(.14,.1,.2),vec3(.04,.05,.1),k),smoothstep(hill+.006,hill-.006,u.y));
-          float a=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x)*smoothstep(1.,.62,u.y)*smoothstep(0.,.12,u.y);gl_FragColor=vec4(c,a);}` })); sky.renderOrder = -2; g.add(sky);
+          float a=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x)*smoothstep(1.,.62,u.y)*smoothstep(0.,.12,u.y);gl_FragColor=vec4(c,a);}` })); sky.renderOrder = -2; sky.name = 'dusk'; g.add(sky);
     buildPlant(plant); buildCity(city); fire = new Deck.Fire(g, 430);
     const grey = metal(0xaeb4bd, .4), wireMat = new THREE.LineBasicMaterial({ color: 0xc9d2de, transparent: true, opacity: .75 }); wire(g, wireMat);
     pylon(plant, grey, 9.0, 1.6); const pa = pylon(city, grey, 0, 0), pb = pylon(city, grey, 0, 0); city.userData.pylons = [pa, pb];

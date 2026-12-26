@@ -89,7 +89,7 @@
     const m = metal(0xf3f5f8, .035); m.envMapIntensity = 1.35;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      const look = 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );';
+      const look = 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );';
       const chunk = THREE.ShaderChunk.envmap_physical_pars_fragment;
       const at = chunk.lastIndexOf(look);
       s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', `
@@ -111,12 +111,12 @@
           return vec4(vec3(.44, .235, .12) * s * (.9 + .1 * sin(p.z * 14. + sin(p.x))), smoothstep(.06, 0., max(abs(p.x) - 4.6, abs(p.z) - 2.45)));
         }
         ` + chunk.slice(0, at) + `
-        vec3 at = (inv * vec4(cameraPosition - inverseTransformDirection(vViewPosition, viewMatrix) * length(vViewPosition), 1.)).xyz;
+        vec3 at = (inv * vec4(cameraPosition - transformDirectionByInverseViewMatrix(vViewPosition, viewMatrix) * length(vViewPosition), 1.)).xyz;
         vec3 dir = normalize(mat3(inv) * reflectVec), c = vec3(0.);
         float far = ballHit(at, dir, c), dim = 1.;
         if (far < 1e8) { at += dir * far; dir = reflect(dir, normalize(at - c)); reflectVec = normalize(mat3(fwd) * dir); dim = .78; }
         vec4 w = wood(at, dir);
-        vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );
+        ${look}
         envMapColor.rgb += mix(vec3(.05, .055, .07), vec3(.3, .33, .38), smoothstep(-.3, .75, dir.y));
         envMapColor.rgb = mix(envMapColor.rgb, w.rgb, w.a) * dim;` + chunk.slice(at + look.length));
     };

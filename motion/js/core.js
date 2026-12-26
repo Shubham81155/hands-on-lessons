@@ -142,15 +142,16 @@ const Deck = (() => {
     fromHash();
 
     let renderer;
-    try { renderer = new THREE.WebGLRenderer({ canvas: $('stage'), antialias: true }); }
+    try { renderer = new THREE.WebGLRenderer({ canvas: $('stage'), antialias: true }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; }
     catch (e) { $('fail').hidden = false; return; }
     const world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 120), D = 40;
     cam.position.z = D;
-    world.add(new THREE.HemisphereLight(0xffffff, 0x54405a, .72));
-    const sun = new THREE.DirectionalLight(0xffffff, .5); sun.position.set(-6, 10, 12); world.add(sun);
+    world.add(new THREE.HemisphereLight(0xffffff, 0x54405a, .72 * Math.PI));
+    const sun = new THREE.DirectionalLight(0xffffff, .5 * Math.PI); sun.position.set(-6, 10, 12); world.add(sun);
     const place = Deck.places?.(world);                            // what is behind the scenes: places.js
+    const stage = Deck.stage?.(renderer, cam);                       // slides with a realistic look: real/stage.js
     Deck.renderer = renderer;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .06;
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 14, bottom: -14, near: 1, far: 50 });
     // A small lit studio for metal to reflect.
@@ -168,7 +169,7 @@ const Deck = (() => {
       try { s.init(g); } catch (e) { console.error('init ' + el.id, e); return null; }
       const L = { s, g, el, slot: el.querySelector('.slot'), heat: s.heat(), yaw: 0, pitch: 0, spin: 0, zoom: 1, unit: 1 };
       place?.ready(s.id); L.pill = Deck.setup(s, el, L.slot);
-      hands(L); return L;
+      hands(L); stage?.ready(L); return L;
     };
     let nextBuild = performance.now() + 700;
 
@@ -268,9 +269,10 @@ const Deck = (() => {
         L.g.scale.setScalar(k);
         const tilt = L.s.tilt || [.18, -.3];
         L.g.rotation.set(tilt[0] + L.pitch + sy * .12, tilt[1] + L.yaw + sx * .2, 0);
+        if (L.real) stage.pose(L, k, tilt, sx, sy);
         L.s.step(dt, t);
         L.heat = lerp(L.heat, clamp(L.s.heat()), .08);
-        near.push([L.heat, 1 - Math.abs(i - p), L.s.id, r, (i - p) * W]);
+        near.push([L.heat, 1 - Math.abs(i - p), L.s.id, r, (i - p) * W, L]);
         if (L.s.tags) {
           L.g.updateMatrixWorld();
           for (const tag of L.s.tags) {
@@ -282,10 +284,13 @@ const Deck = (() => {
       if (near.length) {
         const s = near.reduce((a, x) => a + x[1], 0) || 1, c = ground(near.reduce((a, x) => a + x[0] * x[1], 0) / s);
         bg.setRGB(...c); renderer.setClearColor(bg, 1);
-        place?.draw(near.map(x => ({ id: x[2], k: x[1], rect: x[3], off: x[4] })), bg, W, H, sx, sy);
-      }
-      lamp.intensity = bright;
-      renderer.render(world, cam);
+        const seen = near.map(x => ({ id: x[2], k: x[1], rect: x[3], off: x[4], L: x[5] }));
+        place?.draw(seen.filter(x => !x.L.real), bg, W, H, sx, sy);
+        lamp.intensity = bright * Math.PI;
+        if (!stage?.covers(seen)) renderer.render(world, cam);
+        if (!held) stage?.swap(seen, p);
+        stage?.draw(seen, bg, W, H, dt, now, lamp.position, bright, p);
+      } else renderer.render(world, cam);
     }
     requestAnimationFrame(frame);
   }

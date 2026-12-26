@@ -32,7 +32,13 @@ main{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
 #view button:hover{background:#ffe27a}
 #name{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 iframe{width:100%;height:100%;border:0;display:block}
+.thing{flex:none;width:clamp(64px,8.6vw,110px);height:clamp(56px,13vh,110px);margin:-6px 0 -6px auto}
+@media(min-width:900px){#list a{flex-wrap:nowrap;column-gap:20px}}
+#things{position:absolute;left:0;top:0;pointer-events:none}
+@media(max-width:899px){.thing{order:2}.won{order:1}}
+@media(max-width:560px){.thing{height:52px}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 </head>
 <body>
 <main>
@@ -52,7 +58,7 @@ iframe{width:100%;height:100%;border:0;display:block}
     { name: 'How AI reads words', id: 'tokenization', page: 'tokenization/index.html', story: true, slides: ['problem', 'words', 'letters', 'glue', 'new', 'strawberry', 'bill', 'try'] }];
   const $ = id => document.getElementById(id), view = $('view');
 
-  $('list').innerHTML = DECKS.map(d => `<a href="#${d.id}">${d.name}${d.story ? '' : '<span class="won"></span>'}</a>`).join('');
+  $('list').innerHTML = DECKS.map(d => `<a href="#${d.id}">${d.name}<span class="thing" data-id="${d.id}" aria-hidden="true"></span>${d.story ? '' : '<span class="won"></span>'}</a>`).join('');
 
   // Lessons save their stars in this browser; physicsSave keeps them for this visit where storage is blocked.
   window.physicsSave = {};
@@ -107,5 +113,6 @@ iframe{width:100%;height:100%;border:0;display:block}
   route();
 }
 </script>
+<script type="module" src="real/picker.js"></script>
 </body>
 </html>

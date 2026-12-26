@@ -227,24 +227,28 @@
 
 <p id="fail" hidden>The 3D scenes could not start in this browser. The text and figures still work.</p>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
-<script src="js/core.js"></script>
-<script src="js/places.js"></script>
-<script src="js/scenery.js"></script>
-<script src="js/game.js"></script>
-<script src="js/props.js"></script>
-<script src="js/slide-tiles.js"></script>
-<script src="js/temperature.js"></script>
-<script src="js/zeroth.js"></script>
-<script src="js/piston.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/second.js"></script>
-<script src="js/phases.js"></script>
-<script src="js/third.js"></script>
-<script src="js/house.js"></script>
-<script src="js/fridge.js"></script>
-<script src="js/cooker.js"></script>
-<script src="js/power.js"></script>
-<script>Deck.start()</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="module" src="../real/three.js"></script>
+<script defer src="js/core.js"></script>
+<script defer src="../real/stage.js"></script>
+<script defer src="../real/rooms.js"></script>
+<script defer src="js/places.js"></script>
+<script defer src="js/scenery.js"></script>
+<script defer src="js/game.js"></script>
+<script defer src="js/props.js"></script>
+<script defer src="js/slide-tiles.js"></script>
+<script defer src="js/temperature.js"></script>
+<script defer src="js/zeroth.js"></script>
+<script defer src="js/piston.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/second.js"></script>
+<script defer src="js/phases.js"></script>
+<script defer src="js/third.js"></script>
+<script defer src="js/house.js"></script>
+<script defer src="js/fridge.js"></script>
+<script defer src="js/cooker.js"></script>
+<script defer src="js/power.js"></script>
+<script defer src="js/looks.js"></script>
+<script type="module">Deck.start()</script>
 </body>
 </html>
